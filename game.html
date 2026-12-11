@@ -3,354 +3,298 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#07101b">
-<title>陽天のこえものがたり</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>眠れる森と光の竜</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#06101c;color:white;font-family:system-ui,sans-serif;overflow:hidden}
-#scene{position:fixed;inset:0;overflow:hidden;background:
-radial-gradient(ellipse at 50% 45%,#416c79 0%,transparent 40%),
-linear-gradient(#102d42 0%,#294d51 42%,#102b29 72%,#07131b 100%)}
-.moon{position:absolute;width:25vw;height:25vw;max-width:220px;max-height:220px;border-radius:50%;background:radial-gradient(circle,#fff8d9,#b8e9ff66 45%,transparent 72%);top:12%;left:55%;filter:blur(3px)}
-.mountain{position:absolute;bottom:18%;width:120%;height:48%;left:-10%;background:linear-gradient(140deg,#203d48,#10252e 65%,#07151c);clip-path:polygon(0 70%,15% 28%,27% 63%,45% 12%,61% 66%,78% 24%,100% 70%,100% 100%,0 100%)}
-.forest{position:absolute;bottom:0;width:100%;height:48%;background:linear-gradient(#183b35,#071714)}
-.tree{position:absolute;bottom:0;width:0;height:0;border-left:45px solid transparent;border-right:45px solid transparent;border-bottom:180px solid #0a2926;filter:drop-shadow(0 0 12px #6bc5a222)}
-#dragon{position:absolute;top:18%;left:50%;transform:translateX(-50%) scale(.4);font-size:clamp(100px,30vw,280px);opacity:0;filter:drop-shadow(0 0 30px #7eeaff);transition:all 2.5s}
-#dragon.awake{opacity:1;transform:translateX(-50%) scale(1)}
-#canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:18px;pointer-events:none}
-header{text-align:center;text-shadow:0 2px 10px #000}
-h1{font-family:Georgia,serif;color:#ffe6a5;font-size:clamp(21px,5vw,38px);margin:5px}
-header p{margin:4px;font-size:13px}
-main{text-align:center;margin:auto 0;text-shadow:0 2px 12px #000}
-#message{font-size:clamp(22px,5vw,42px);font-weight:900;color:#fff1c7}
-#sub{margin-top:12px;font-size:15px}
-footer{pointer-events:auto;background:#071725df;border:1px solid #8bdcff66;border-radius:16px;padding:14px;backdrop-filter:blur(8px)}
-.meter{height:14px;border-radius:20px;background:#182a38;overflow:hidden;margin:8px 0}
-#bar{height:100%;width:0;background:linear-gradient(90deg,#4deaff,#7dffb4,#ffe56b,#ff5b32);transition:width .08s}
-.row{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
-button{border:1px solid #e6c77d;background:linear-gradient(130deg,#65431c,#172332);color:white;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:bold}
-button.primary{background:linear-gradient(130deg,#087cb4,#18345a);border-color:#8deaff}
-#toast{position:fixed;top:25%;left:50%;transform:translateX(-50%);font-size:clamp(20px,5vw,38px);font-weight:900;color:#fff1a7;text-shadow:0 0 20px orange;opacity:0;transition:opacity .5s;text-align:center;width:90%}
-#toast.show{opacity:1}
-#cover{position:fixed;inset:0;background:#020914d9;display:grid;place-items:center;z-index:5;padding:20px}
-.card{max-width:430px;text-align:center;background:#10253bea;border:1px solid #e4c477;border-radius:20px;padding:25px}
-.card h2{color:#ffe6a5;font-family:Georgia,serif}
-.card p{line-height:1.8}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02070d;color:white;font-family:sans-serif}
+#game{position:relative;width:100%;height:100%;overflow:hidden;background:#020a12}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease;pointer-events:none}
+.scene.show{opacity:1}
+.scene img{width:100%;height:100%;object-fit:cover}
+#forest img{filter:brightness(.78) saturate(1.2)}
+#sleeping img,#awake img{object-fit:contain}
+#sleeping img{filter:brightness(.9) drop-shadow(0 0 25px #55cfff)}
+#awake img{filter:drop-shadow(0 0 35px #8deaff)}
+#magic img{object-fit:contain;filter:drop-shadow(0 0 35px #5beaff)}
+#blast img{object-fit:cover}
+#title{position:absolute;z-index:8;top:4%;width:100%;text-align:center;font-size:clamp(20px,5vw,36px);letter-spacing:.12em;text-shadow:0 0 18px #61dfff,0 2px 5px #000}
+#message{position:absolute;z-index:8;bottom:17%;width:100%;text-align:center;padding:0 15px;font-size:clamp(18px,4vw,28px);text-shadow:0 0 15px #5bdfff,0 2px 6px #000}
+#hint{position:absolute;z-index:8;top:13%;width:100%;text-align:center;color:#c9eaff;font-size:13px;text-shadow:0 2px 5px #000}
+#meter{position:absolute;z-index:9;top:18%;left:10%;width:80%;height:7px;background:#ffffff33;border-radius:10px;overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#39dfff,#fff,#b477ff);box-shadow:0 0 15px #5beaff}
+#start{position:absolute;z-index:20;top:50%;left:50%;transform:translate(-50%,-50%);padding:17px 30px;border:1px solid #9eeeff;border-radius:40px;background:#06233ddd;color:white;font-size:19px;box-shadow:0 0 35px #28bfff}
+#controls{position:absolute;z-index:20;bottom:3%;width:100%;display:flex;justify-content:center;gap:9px}
+button{padding:10px 15px;border-radius:30px;border:1px solid #65cfff;background:#071d2be8;color:white;font-size:13px}
+#flash{position:absolute;inset:0;background:white;opacity:0;pointer-events:none;z-index:15}
+#shade{position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 100px 25px #0008}
+#particles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:12}
+@keyframes awaken{0%{transform:scale(.72);filter:brightness(.3)}50%{transform:scale(1.12);filter:brightness(1.8)}100%{transform:scale(1);filter:brightness(1)}}
+@keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-5px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(6px,4px)}}
+@keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.6)}}
+.awaken{animation:awaken 2.3s ease-out}
+.shake{animation:shake .6s linear}
+.pulse{animation:pulse 1.5s ease-in-out infinite}
 </style>
 </head>
 <body>
-<div id="scene">
-<div class="moon"></div>
-<div class="mountain"></div>
-<div class="forest"></div>
-<div id="dragon">🐉</div>
-</div>
-<canvas id="canvas"></canvas>
-
-<div id="ui">
-<header>
-<h1>BEYOND VOICE FANTASY</h1>
-<p>第一章：眠れる森と光の竜</p>
-</header>
-<main>
-<div id="message">きみの声で世界が動く</div>
-<div id="sub">声を出して魔法を起こそう！</div>
-</main>
-<footer>
-<div style="display:flex;justify-content:space-between">
-<b>🎙 声のパワー</b><b id="percent">0%</b>
-</div>
-<div class="meter"><div id="bar"></div></div>
-<div style="display:flex;justify-content:space-between;margin-bottom:12px">
-<b>🐉 竜の目覚め</b><b id="count">0 / 5</b>
-</div>
-<div class="meter"><div id="progress" style="width:0%;height:100%;background:#ffe28a"></div></div>
-<div class="row">
-<button class="primary" id="start">🎙 マイク起動</button>
-<button id="stop">停止</button>
-<button id="mute">🔊 音 ON</button>
-</div>
-<div style="text-align:center;font-size:12px;margin-top:9px">
-音量 <input id="vol" type="range" min="0" max="100" value="55">
-</div>
-</footer>
-</div>
-
-<div id="toast"></div>
-<div id="cover">
-<div class="card">
-<h2>陽天のこえものがたり</h2>
-<p>きみの声で魔法が生まれる！<br>眠れる竜を目覚めさせよう。</p>
-<p style="font-size:12px">マイク音声は端末内で判定するだけ。録音・送信しません。</p>
-<button class="primary" id="begin">冒険スタート！</button>
-</div>
+<div id="game">
+  <div id="forest" class="scene show"><img src="IMG_4323.jpeg"></div>
+  <div id="sleeping" class="scene"><img src="IMG_4324.jpeg"></div>
+  <div id="awake" class="scene"><img src="IMG_4325.jpeg"></div>
+  <div id="magic" class="scene"><img src="IMG_4326.jpeg"></div>
+  <div id="blast" class="scene"><img src="IMG_4327.jpeg"></div>
+  <div id="shade"></div>
+  <canvas id="particles"></canvas>
+  <div id="flash"></div>
+  <div id="title">眠れる森と光の竜</div>
+  <div id="hint">声を出して、森の魔法を目覚めさせよう</div>
+  <div id="meter"><div id="bar"></div></div>
+  <div id="message">森は静かに眠っている……</div>
+  <button id="start">冒険をはじめる</button>
+  <div id="controls">
+    <button id="stop">マイク停止</button>
+    <button id="mute">音 ON</button>
+    <button id="reset">最初から</button>
+  </div>
 </div>
 
 <script>
-(()=>{
 const $=id=>document.getElementById(id);
-const canvas=$('canvas'),ctx=canvas.getContext('2d');
-let W,H;
-function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight}
-resize();addEventListener('resize',resize);
+const sceneNames=["forest","magic","sleeping","awake","blast"];
+let stage=0,active=false,muted=false;
+let audioCtx=null,analyser=null,micStream=null,source=null;
+let audioFrame=0,noiseFloor=.002,wasLoud=false;
+let lastTrigger=0,quietSince=0,blastTimer=null;
+let particles=[];
+const canvas=$("particles"),g=canvas.getContext("2d");
 
-let audio=null,analyser=null,stream=null,source=null;
-let audioData=null,running=false,muted=false;
-let audioRAF=0,visualRAF=0;
-let noise=.001,level=0,active=false,quietAt=0,voiceAt=0,lastTrigger=0;
-let count=0,combo=0,particles=[],rings=[],bolts=[];
-let shake=0,flash=0,dragonAwake=false;
+function resize(){
+ const d=Math.min(devicePixelRatio||1,2);
+ canvas.width=innerWidth*d;
+ canvas.height=innerHeight*d;
+ g.setTransform(d,0,0,d,0,0);
+}
+addEventListener("resize",resize);resize();
 
-const random=(a,b)=>a+Math.random()*(b-a);
-
-function soundContext(){
- if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();
- if(audio.state==='suspended')audio.resume();
- return audio;
+function showScene(name){
+ sceneNames.forEach(s=>$(s).classList.toggle("show",s===name));
+ const img=$(name).querySelector("img");
+ img.classList.remove("awaken","pulse");
+ void img.offsetWidth;
+ if(name==="awake"||name==="magic")img.classList.add("awaken");
+ if(name==="blast")img.classList.add("pulse");
 }
-function tone(freq,endFreq,duration,type,gain){
- if(muted)return;
- const a=soundContext(),o=a.createOscillator(),g=a.createGain();
- const now=a.currentTime;
- o.type=type;
- o.frequency.setValueAtTime(freq,now);
- o.frequency.exponentialRampToValueAtTime(Math.max(25,endFreq),now+duration);
- g.gain.setValueAtTime(.0001,now);
- g.gain.exponentialRampToValueAtTime(gain*Number($('vol').value)/55,now+.04);
- g.gain.exponentialRampToValueAtTime(.0001,now+duration);
- o.connect(g).connect(a.destination);
- o.start();o.stop(now+duration+.05);
+function say(t){$("message").textContent=t}
+function flash(power=0.8){
+ $("flash").style.transition="none";
+ $("flash").style.opacity=power;
+ setTimeout(()=>{
+  $("flash").style.transition="opacity 1.4s ease";
+  $("flash").style.opacity=0;
+ },100);
 }
-function noiseSound(duration,gain,filterFreq){
- if(muted)return;
- const a=soundContext(),length=Math.floor(a.sampleRate*duration);
- const buffer=a.createBuffer(1,length,a.sampleRate);
- const d=buffer.getChannelData(0);
- for(let i=0;i<length;i++){
-  const fade=Math.pow(1-i/length,2);
-  d[i]=(Math.random()*2-1)*fade;
- }
- const src=a.createBufferSource(),filter=a.createBiquadFilter(),g=a.createGain();
- src.buffer=buffer;filter.type='lowpass';filter.frequency.value=filterFreq;
- g.gain.value=gain*Number($('vol').value)/55;
- src.connect(filter).connect(g).connect(a.destination);
- src.start();
+function shake(){
+ $("game").classList.remove("shake");
+ void $("game").offsetWidth;
+ $("game").classList.add("shake");
 }
-function sound(type){
- if(muted)return;
- if(type==='magic'){
-  tone(180,900,1.4,'sawtooth',.08);
-  tone(500,1200,1.8,'sine',.07);
-  noiseSound(1.3,.08,3000);
- }
- if(type==='explosion'){
-  noiseSound(3.2,.65,2400);
-  tone(75,28,2.8,'sawtooth',.28);
-  tone(48,30,2.4,'sine',.3);
-  setTimeout(()=>noiseSound(2,.28,1100),350);
-  setTimeout(()=>tone(110,40,1.5,'triangle',.18),500);
- }
- if(type==='dragon'){
-  noiseSound(3.5,.25,700);
-  tone(95,35,3,'sawtooth',.18);
-  tone(260,650,2,'triangle',.12);
- }
-}
-function toast(t){
- $('toast').textContent=t;
- $('toast').classList.add('show');
- setTimeout(()=>$('toast').classList.remove('show'),2300);
-}
-function burst(x,y,power,special=false){
- const n=special?260:Math.floor(35+power*55);
- for(let i=0;i<n;i++){
-  const a=random(0,Math.PI*2),speed=random(1, special?17:8)*power;
+function burst(amount=100,power=1){
+ const cx=innerWidth/2,cy=innerHeight/2;
+ for(let i=0;i<amount;i++){
+  const a=Math.random()*Math.PI*2;
+  const speed=(2+Math.random()*9)*power;
   particles.push({
-   x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
-   life:special?random(100,190):random(55,110),
-   max:special?190:110,size:random(1, special?7:4),
-   color:Math.random()>.5?'gold':'blue'
+   x:cx+(Math.random()-.5)*100,
+   y:cy+(Math.random()-.5)*100,
+   vx:Math.cos(a)*speed,
+   vy:Math.sin(a)*speed,
+   life:70+Math.random()*90,
+   max:160,
+   size:1+Math.random()*5,
+   hue:165+Math.random()*100
   });
  }
 }
-function ring(x,y,special=false){
- rings.push({x,y,r:5,max:special?Math.max(W,H)*1.1:random(180,300),life:0,duration:special?180:125});
-}
-function lightning(){
- for(let k=0;k<4;k++){
-  let x=random(W*.2,W*.8),y=0,pts=[[x,y]];
-  for(let i=0;i<10;i++){x+=random(-45,45);y+=H/10;pts.push([x,y])}
-  bolts.push({pts,life:22});
- }
-}
-function explosion(){
- const x=W/2,y=H*.52;
- flash=.55;shake=28;
- ring(x,y,true);ring(x,y,true);
- burst(x,y,2.4,true);
- lightning();sound('explosion');
- toast('超巨大爆発！！');
- setTimeout(()=>{burst(x,y,2,true);lightning()},450);
- setTimeout(()=>{ring(x,y,true);burst(x,y,1.4,true)},1000);
-}
-function magic(power,duration){
- const x=random(W*.35,W*.65),y=H*.5;
- combo++;
- if(power<.25){
-  burst(x,y,.8);ring(x,y);toast('森に光が集まる！');
- }else if(power<.6){
-  burst(x,y,1.5);ring(x,y);lightning();sound('magic');toast('魔法が発動！');
- }else{
-  burst(x,y,2);ring(x,y,true);lightning();shake=12;sound('magic');toast('強力な魔法！！');
- }
- if(duration>650){
-  setTimeout(explosion,450);
-  count=Math.min(5,count+1);
- }
- if(combo>=4){
-  combo=0;setTimeout(explosion,650);
-  count=Math.min(5,count+1);
- }
- updateCount();
-}
-function updateCount(){
- $('count').textContent=count+' / 5';
- $('progress').style.width=(count/5*100)+'%';
- if(count>=5&&!dragonAwake){
-  dragonAwake=true;
-  $('dragon').classList.add('awake');
-  $('message').textContent='伝説の竜が目覚めた！';
-  $('sub').textContent='きみの声が奇跡を起こした！';
-  setTimeout(()=>{sound('dragon');toast('光の竜、覚醒！！')},900);
- }
-}
-function trigger(power,duration){
- const now=performance.now();
- if(now-lastTrigger<350)return;
- lastTrigger=now;
- magic(Math.min(1,power),duration);
-}
-function audioLoop(){
- if(!running||!analyser)return;
- analyser.getFloatTimeDomainData(audioData);
- let sum=0,peak=0;
- for(let i=0;i<audioData.length;i++){
-  const v=Math.abs(audioData[i]);sum+=v*v;
-  if(v>peak)peak=v;
- }
- const rms=Math.sqrt(sum/audioData.length);
- if(!active)noise=noise*.985+rms*.015;
- level=level*.55+rms*.45;
- const percent=Math.min(100,Math.round(level*2500));
- $('bar').style.width=percent+'%';
- $('percent').textContent=percent+'%';
-
- const startLevel=Math.max(.0035,noise*2.4);
- const releaseLevel=startLevel*.55;
- const now=performance.now();
-
- if(!active&&rms>startLevel&&peak>.009){
-  active=true;voiceAt=now;quietAt=0;
-  trigger(Math.min(1,rms*12),0);
- }
- if(active){
-  if(rms<releaseLevel){
-   if(!quietAt)quietAt=now;
-   if(now-quietAt>160){
-    const duration=now-voiceAt;
-    active=false;quietAt=0;
-    if(duration>650)trigger(Math.min(1,level*12),duration);
-   }
-  }else quietAt=0;
- }
- audioRAF=requestAnimationFrame(audioLoop);
-}
-async function start(){
- try{
-  soundContext();
-  stream=await navigator.mediaDevices.getUserMedia({
-   audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}
-  });
-  analyser=audio.createAnalyser();
-  analyser.fftSize=2048;
-  source=audio.createMediaStreamSource(stream);
-  source.connect(analyser);
-  audioData=new Float32Array(analyser.fftSize);
-  noise=.001;active=false;running=true;
-  cancelAnimationFrame(audioRAF);
-  audioLoop();
-  $('start').textContent='🎙 起動中';
-  $('start').disabled=true;
-  toast('森が声を待っているよ！');
- }catch(e){
-  toast('マイクを許可してね。Safariの設定を確認！');
-  console.error(e);
- }
-}
-function stop(){
- running=false;
- cancelAnimationFrame(audioRAF);
- if(stream)stream.getTracks().forEach(t=>t.stop());
- stream=null;analyser=null;source=null;
- $('start').disabled=false;
- $('start').textContent='🎙 マイク起動';
- $('bar').style.width='0%';
- $('percent').textContent='0%';
-}
-$('begin').onclick=()=>{
- $('cover').style.display='none';
- soundContext();
-};
-$('start').onclick=start;
-$('stop').onclick=stop;
-$('mute').onclick=()=>{
- muted=!muted;
- $('mute').textContent=muted?'🔇 音 OFF':'🔊 音 ON';
-};
-addEventListener('pagehide',stop);
-
 function draw(){
- ctx.clearRect(0,0,W,H);
- ctx.save();
- if(shake>0){ctx.translate(random(-shake,shake),random(-shake,shake));shake*=.9}
- for(let i=rings.length-1;i>=0;i--){
-  const r=rings[i];r.life++;
-  const t=r.life/r.duration;
-  r.r=r.max*(1-Math.pow(1-t,2));
-  ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
-  ctx.strokeStyle=`rgba(255,210,120,${1-t})`;
-  ctx.lineWidth=12*(1-t)+1;
-  ctx.shadowBlur=25;ctx.shadowColor='#ffad42';ctx.stroke();
-  if(r.life>=r.duration)rings.splice(i,1);
+ g.clearRect(0,0,innerWidth,innerHeight);
+ particles=particles.filter(p=>p.life>0);
+ for(const p of particles){
+  p.x+=p.vx;p.y+=p.vy;
+  p.vx*=.985;p.vy*=.985;p.life--;
+  g.beginPath();
+  g.fillStyle=`hsla(${p.hue},100%,75%,${Math.max(0,p.life/p.max)})`;
+  g.shadowBlur=20;g.shadowColor="#68eaff";
+  g.arc(p.x,p.y,p.size,0,Math.PI*2);
+  g.fill();
  }
- for(let i=particles.length-1;i>=0;i--){
-  const p=particles[i];p.x+=p.vx;p.y+=p.vy;
-  p.vy+=.035;p.vx*=.99;p.life--;
-  ctx.globalAlpha=Math.max(0,p.life/p.max);
-  ctx.fillStyle=p.color==='gold'?'#ffe5a1':'#76eaff';
-  ctx.shadowBlur=18;ctx.shadowColor=ctx.fillStyle;
-  ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
-  if(p.life<=0)particles.splice(i,1);
- }
- ctx.globalAlpha=1;
- for(let i=bolts.length-1;i>=0;i--){
-  const b=bolts[i];b.life--;
-  ctx.beginPath();b.pts.forEach((p,j)=>j?ctx.lineTo(...p):ctx.moveTo(...p));
-  ctx.strokeStyle='#a9edff';ctx.lineWidth=3;
-  ctx.shadowBlur=25;ctx.shadowColor='#55dfff';ctx.stroke();
-  if(b.life<=0)bolts.splice(i,1);
- }
- ctx.restore();
- if(flash>.01){
-  ctx.fillStyle=`rgba(255,235,190,${flash})`;
-  ctx.fillRect(0,0,W,H);flash*=.88;
- }else flash=0;
- visualRAF=requestAnimationFrame(draw);
+ requestAnimationFrame(draw);
 }
 draw();
-})();
+
+function tone(freq,duration,type="sine",volume=.12){
+ if(muted||!audioCtx)return;
+ const o=audioCtx.createOscillator();
+ const v=audioCtx.createGain();
+ const now=audioCtx.currentTime;
+ o.type=type;
+ o.frequency.setValueAtTime(freq,now);
+ o.frequency.exponentialRampToValueAtTime(Math.max(35,freq*.45),now+duration);
+ v.gain.setValueAtTime(volume,now);
+ v.gain.exponentialRampToValueAtTime(.001,now+duration);
+ o.connect(v);v.connect(audioCtx.destination);
+ o.start(now);o.stop(now+duration);
+}
+function magicSound(){
+ tone(440,1.3,"sine",.12);
+ setTimeout(()=>tone(660,1.4,"triangle",.10),180);
+ setTimeout(()=>tone(880,1.7,"sine",.09),360);
+}
+function roarSound(){
+ tone(100,1.7,"sawtooth",.16);
+ setTimeout(()=>tone( seventy(),1.4,"triangle",.12),200);
+}
+function seventy(){return 70;}
+
+function explosionSound(){
+ if(muted||!audioCtx)return;
+ const now=audioCtx.currentTime;
+ const length=2.5;
+ const count=Math.floor(audioCtx.sampleRate*length);
+ const buffer=audioCtx.createBuffer(1,count,audioCtx.sampleRate);
+ const data=buffer.getChannelData(0);
+ for(let i=0;i<count;i++){
+  const fade=Math.pow(1-i/count,2);
+  data[i]=(Math.random()*2-1)*fade;
+ }
+ const noise=audioCtx.createBufferSource();
+ noise.buffer=buffer;
+ const filter=audioCtx.createBiquadFilter();
+ filter.type="lowpass";
+ filter.frequency.setValueAtTime(1200,now);
+ filter.frequency.exponentialRampToValueAtTime(100,now+2.5);
+ const gain=audioCtx.createGain();
+ gain.gain.setValueAtTime(.45,now);
+ gain.gain.exponentialRampToValueAtTime(.001,now+2.5);
+ noise.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);
+ noise.start(now);
+ tone(75,1.8,"sawtooth",.18);
+ setTimeout(()=>tone(330,1.4,"sine",.12),120);
+}
+
+function advance(){
+ const now=Date.now();
+ if(now-lastTrigger<650)return;
+ lastTrigger=now;
+ stage++;
+ if(blastTimer){clearTimeout(blastTimer);blastTimer=null;}
+
+ if(stage===1){
+  showScene("magic");
+  say("森の奥に、光の魔法陣が現れた！");
+  magicSound();burst(100,1);flash(.35);
+ }
+ else if(stage===2){
+  showScene("sleeping");
+  say("眠れる竜が、目を覚まそうとしている……");
+  magicSound();burst(130,1.2);
+ }
+ else if(stage===3){
+  showScene("awake");
+  say("光の竜が目覚めた！！");
+  roarSound();burst(180,1.5);flash(.65);
+ }
+ else{
+  stage=4;
+  showScene("blast");
+  say("究極魔法！！森を包む光の大爆発！！");
+  explosionSound();burst(260,2);flash(1);shake();
+  blastTimer=setTimeout(()=>{
+   if(stage===4){
+    showScene("awake");
+    say("光の竜が森を守った！冒険クリア！");
+   }
+  },6000);
+ }
+}
+
+async function start(){
+ if(active)return;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)throw new Error("このブラウザは音声解析に対応していません");
+  audioCtx=new AC();
+  await audioCtx.resume();
+  micStream=await navigator.mediaDevices.getUserMedia({
+   audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}
+  });
+  analyser=audioCtx.createAnalyser();
+  analyser.fftSize=2048;
+  source=audioCtx.createMediaStreamSource(micStream);
+  source.connect(analyser);
+  active=true;
+  $("start").style.display="none";
+  say("声を出してみよう！");
+  listen();
+ }catch(e){
+  alert("マイクを開始できませんでした。\nSafariのマイク許可を確認してね。\n"+e.message);
+  stop();
+ }
+}
+function listen(){
+ if(!active)return;
+ const data=new Float32Array(analyser.fftSize);
+ analyser.getFloatTimeDomainData(data);
+ let sum=0,peak=0;
+ for(let i=0;i<data.length;i++){
+  const v=Math.abs(data[i]);
+  sum+=v*v;
+  if(v>peak)peak=v;
+ }
+ const rms=Math.sqrt(sum/data.length);
+ if(!wasLoud && Date.now()-quietSince>1000){
+  noiseFloor=noiseFloor*.97+rms*.03;
+ }
+ const threshold=Math.max(.012,noiseFloor*2.8);
+ const loud=rms>threshold && peak>.018;
+ $("bar").style.width=Math.min(100,rms*1800)+"%";
+
+ if(loud&&!wasLoud){
+  advance();
+  wasLoud=true;
+ }
+ if(!loud){
+  if(wasLoud)quietSince=Date.now();
+  if(Date.now()-quietSince>180)wasLoud=false;
+ }
+ audioFrame=requestAnimationFrame(listen);
+}
+function stop(){
+ active=false;
+ if(audioFrame)cancelAnimationFrame(audioFrame);
+ if(micStream)micStream.getTracks().forEach(t=>t.stop());
+ micStream=null;source=null;analyser=null;
+ $("bar").style.width="0%";
+ $("start").style.display="block";
+}
+function reset(){
+ stop();
+ stage=0;lastTrigger=0;noiseFloor=.002;wasLoud=false;
+ if(blastTimer)clearTimeout(blastTimer);
+ blastTimer=null;
+ particles=[];
+ showScene("forest");
+ say("森は静かに眠っている……");
+ $("hint").textContent="声を出して、森の魔法を目覚めさせよう";
+}
+$("start").addEventListener("click",start);
+$("stop").addEventListener("click",stop);
+$("reset").addEventListener("click",reset);
+$("mute").addEventListener("click",()=>{
+ muted=!muted;
+ $("mute").textContent=muted?"音 OFF":"音 ON";
+});
 </script>
+</div>
 </body>
 </html>
