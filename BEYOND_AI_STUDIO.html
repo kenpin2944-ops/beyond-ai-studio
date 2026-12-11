@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07110e">
+<title>BEYOND AI STUDIO</title>
+<style>
+:root {
+  --bg:#07110e;--panel:#101e19;--panel2:#172820;
+  --green:#7cffb2;--green2:#30c878;--text:#effff5;
+  --muted:#91a99a;--line:#294336;--red:#ff7777;
+}
+*{box-sizing:border-box}
+body {
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+}
+header {
+  padding:27px 20px 20px;
+  background:linear-gradient(140deg,#112b20,#07110e 75%);
+  border-bottom:1px solid var(--line);
+}
+.brand{color:var(--green);font-size:12px;letter-spacing:4px;font-weight:800}
+h1{font-size:27px;margin:9px 0 5px}
+.sub{color:var(--muted);font-size:12px}
+main{padding:17px;max-width:850px;margin:auto}
+nav{display:flex;gap:8px;overflow-x:auto;padding:0 0 15px}
+nav button{white-space:nowrap}
+button,.btn {
+  border:1px solid var(--line);background:var(--panel2);
+  color:var(--text);padding:11px 14px;border-radius:11px;
+  font-size:13px;font-weight:700;cursor:pointer;
+}
+button.active,.primary{background:var(--green2);color:#04130b;border-color:var(--green2)}
+button:active{transform:scale(.98)}
+.panel {
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:17px;margin-bottom:14px;
+}
+h2{font-size:17px;margin:0 0 13px}
+h3{font-size:14px;margin:0 0 8px}
+p{line-height:1.6}
+.muted{color:var(--muted);font-size:12px}
+label{display:block;font-size:12px;color:var(--muted);margin:13px 0 6px}
+input,textarea,select {
+  width:100%;background:#07130e;color:var(--text);
+  border:1px solid var(--line);border-radius:10px;
+  padding:12px;font-size:15px;outline:none;
+}
+textarea{min-height:105px;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--green)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--panel2);padding:13px;border-radius:12px}
+.stat strong{font-size:23px;color:var(--green);display:block}
+.stat span{font-size:11px;color:var(--muted)}
+.progress{height:9px;background:#26382f;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress div{height:100%;background:var(--green);width:0;transition:.2s}
+.task{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border:0}
+.task input{width:20px;height:20px;accent-color:var(--green)}
+.task.done span{text-decoration:line-through;color:var(--muted)}
+.role{padding:12px;background:var(--panel2);border-radius:11px;margin:8px 0}
+.role b{color:var(--green)}
+.result{white-space:pre-wrap;background:#07130e;border:1px solid var(--line);padding:13px;border-radius:10px;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.hidden{display:none}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
+.small{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">BEYOND PROJECT</div>
+  <h1>AI STUDIO <span style="color:var(--green)">02</span></h1>
+  <div class="sub">IDEAS INTO REALITY / YOUR CREATIVE DEVELOPMENT BASE</div>
+</header>
+<main>
+  <div class="grid">
+    <div class="stat"><strong id="projectCount">0</strong><span>PROJECTS</span></div>
+    <div class="stat"><strong id="progressNumber">0%</strong><span>COMPLETION</span></div>
+  </div>
+  <div class="progress"><div id="progressBar"></div></div>
+
+  <nav>
+    <button class="active" data-tab="home">開発室</button>
+    <button data-tab="team">AIチーム</button>
+    <button data-tab="tasks">進捗管理</button>
+    <button data-tab="archive">プロジェクト保存</button>
+  </nav>
+
+  <section id="home">
+    <div class="panel">
+      <h2>01 / 新しい開発プロジェクト</h2>
+      <label>プロジェクト名</label>
+      <input id="name" placeholder="例：朝陽のモンスターゲーム">
+      <label>何を作りたい？</label>
+      <textarea id="idea" placeholder="思いついたことを自由に書いてね。細かくなくても大丈夫。"></textarea>
+      <div class="grid">
+        <div>
+          <label>対象デバイス</label>
+          <select id="device">
+            <option>iPhone / スマホ</option>
+            <option>パソコン</option>
+            <option>スマホ・PC両対応</option>
+            <option>タブレット</option>
+          </select>
+        </div>
+        <div>
+          <label>予算</label>
+          <select id="budget">
+            <option>無料・0円優先</option>
+            <option>少額なら可能</option>
+            <option>将来投資も検討</option>
+          </select>
+        </div>
+      </div>
+      <label>特に大切にしたいこと</label>
+      <textarea id="priority" placeholder="例：子供が簡単に遊べる、派手な演出、操作が少ない"></textarea>
+      <div class="actions">
+        <button class="primary" onclick="createProject()">開発計画を生成する ✦</button>
+        <button onclick="clearInputs()">入力クリア</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>02 / 開発計画</h2>
+      <div id="plan" class="muted">アイデアを入力すると、ここに開発計画が表示されるよ。</div>
+      <div class="actions">
+        <button onclick="copyPrompt()">AI開発指示書をコピー</button>
+        <button onclick="downloadPrompt()">指示書を保存</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>03 / 開発チームの仕事</h2>
+      <div class="role"><b>DIRECTOR / 監督AI</b><br><span class="small">企画整理・仕様決定・全体管理</span></div>
+      <div class="role"><b>DESIGNER / デザインAI</b><br><span class="small">画面・キャラクター・演出の設計</span></div>
+      <div class="role"><b>ENGINEER / 開発AI</b><br><span class="small">プログラム・機能・実装</span></div>
+      <div class="role"><b>QA / 検査AI</b><br><span class="small">動作確認・不具合発見・改善案</span></div>
+      <p class="muted">※現在は役割と作業計画を管理する機能。AIモデルとの自動通信・自動実装は、別途接続が必要です。</p>
+    </div>
+  </section>
+
+  <section id="team" class="hidden">
+    <div class="panel">
+      <h2>AI DEVELOPMENT TEAM</h2>
+      <p class="muted">開発チームの役割分担。実際のAIへの指示書にも反映されるよ。</p>
+      <div class="role"><b>01 企画監督</b><p class="small">目的、必要機能、制作順序、予算を整理する。</p></div>
+      <div class="role"><b>02 UI / UX</b><p class="small">誰でも迷わず使える画面を考える。</p></div>
+      <div class="role"><b>03 エンジニア</b><p class="small">コードを書き、機能を実装する。</p></div>
+      <div class="role"><b>04 品質検査</b><p class="small">不具合や使いにくさを確認し、修正案を出す。</p></div>
+      <div class="role"><b>05 改善担当</b><p class="small">テスト結果から次の改善を計画する。</p></div>
+    </div>
+  </section>
+
+  <section id="tasks" class="hidden">
+    <div class="panel">
+      <h2>DEVELOPMENT CHECKLIST</h2>
+      <p class="muted">プロジェクトの制作工程を管理しよう。</p>
+      <div id="taskList"></div>
+      <div class="progress"><div id="taskBar"></div></div>
+      <p id="taskSummary" class="muted">0 / 7 完了</p>
+      <button onclick="resetTasks()">チェックをリセット</button>
+    </div>
+  </section>
+
+  <section id="archive" class="hidden">
+    <div class="panel">
+      <h2>PROJECT ARCHIVE</h2>
+      <p class="muted">この端末にプロジェクト情報を保存する。</p>
+      <div id="savedProjects"></div>
+      <div class="actions">
+        <button onclick="exportJSON()">全データをJSON保存</button>
+        <button onclick="document.getElementById('jsonFile').click()">JSONを読み込む</button>
+        <input id="jsonFile" type="file" accept=".json,application/json" class="hidden" onchange="importJSON(event)">
+      </div>
+    </div>
+  </section>
+</main>
+<footer>BEYOND AI STUDIO / BUILD 02<br>CREATE YOUR OWN POSSIBILITY.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const TASKS=[
+"企画・目的を決める",
+"必要な機能を整理する",
+"画面デザインを作る",
+"基本機能を実装する",
+"追加機能・演出を実装する",
+"動作テスト・不具合修正",
+"完成・公開準備"
+];
+let current=null;
+let projects=JSON.parse(localStorage.getItem("beyond_projects")||"[]");
+let checks=JSON.parse(localStorage.getItem("beyond_checks")||"{}");
+
+function save(){
+ localStorage.setItem("beyond_projects",JSON.stringify(projects));
+ localStorage.setItem("beyond_checks",JSON.stringify(checks));
+ update();
+}
+function createProject(){
+ const name=$("name").value.trim()||"名称未設定プロジェクト";
+ const idea=$("idea").value.trim();
+ if(!idea){alert("まず作りたいものを入力してね！");return;}
+ current={
+ id:Date.now(),name,idea,
+ device:$("device").value,budget:$("budget").value,
+ priority:$("priority").value,
+ date:new Date().toLocaleDateString("ja-JP")
+ };
+ const old=projects.findIndex(p=>p.name===name);
+ if(old>=0)projects[old]=current;else projects.unshift(current);
+ checks[current.id]=checks[current.id]||Array(7).fill(false);
+ save();renderPlan();renderTasks();
+ alert("開発計画を作成したよ！");
+}
+function renderPlan(){
+ if(!current)return;
+ $("plan").innerHTML="";
+ const box=document.createElement("div");
+ box.className="result";
+ box.textContent=
+ "PROJECT : "+current.name+
+ "\nDATE : "+current.date+
+ "\n\n【開発目的】\n"+current.idea+
+ "\n\n【対象】\n"+current.device+
+ "\n\n【予算方針】\n"+current.budget+
+ "\n\n【優先事項】\n"+(current.priority||"未指定")+
+ "\n\n【推奨開発順序】\n"+
+ TASKS.map((t,i)=>(i+1)+". "+t).join("\n")+
+ "\n\n【開発チームへの方針】\n"+
+ "企画監督：要望を整理し、最小構成を決める。\n"+
+ "デザイン：スマホで使いやすい画面を作る。\n"+
+ "エンジニア：動くコードを実装する。\n"+
+ "検査：機能・表示・操作をテストする。\n"+
+ "改善：問題を修正し、再テストする。\n\n"+
+ "注意：予算を超えるサービスや外部接続は、実行前に確認する。";
+ $("plan").appendChild(box);
+}
+function renderTasks(){
+ const list=$("taskList");list.innerHTML="";
+ if(!current){list.textContent="先に開発計画を作ってね。";return;}
+ const state=checks[current.id]||Array(7).fill(false);
+ TASKS.forEach((t,i)=>{
+  const row=document.createElement("label");row.className="task";
+  const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!state[i];
+  const span=document.createElement("span");span.textContent=t;
+  if(cb.checked)row.classList.add("done");
+  cb.onchange=()=>{
+   state[i]=cb.checked;checks[current.id]=state;save();renderTasks();
+  };
+  row.append(cb,span);list.appendChild(row);
+ });
+ const n=state.filter(Boolean).length;
+ $("taskBar").style.width=(n/7*100)+"%";
+ $("taskSummary").textContent=n+" / 7 完了";
+}
+function update(){
+ $("projectCount").textContent=projects.length;
+ let all=0,done=0;
+ projects.forEach(p=>{
+  const c=checks[p.id]||[];
+  all+=7;done+=c.filter(Boolean).length;
+ });
+ const pct=all?Math.round(done/all*100):0;
+ $("progressNumber").textContent=pct+"%";
+ $("progressBar").style.width=pct+"%";
+ renderArchive();
+}
+function renderArchive(){
+ const box=$("savedProjects");box.innerHTML="";
+ if(!projects.length){box.textContent="保存されたプロジェクトはまだないよ。";return;}
+ projects.forEach(p=>{
+  const row=document.createElement("div");row.className="role";
+  const title=document.createElement("b");title.textContent=p.name;
+  const info=document.createElement("p");info.className="small";info.textContent=p.date+" / "+p.device;
+  const btn=document.createElement("button");btn.textContent="このプロジェクトを開く";
+  btn.onclick=()=>{
+   current=p;
+   $("name").value=p.name;$("idea").value=p.idea;
+   $("device").value=p.device;$("budget").value=p.budget;
+   $("priority").value=p.priority||"";
+   renderPlan();renderTasks();showTab("home");
+  };
+  const del=document.createElement("button");del.textContent="削除";
+  del.onclick=()=>{
+   if(confirm("このプロジェクトを削除する？")){
+    projects=projects.filter(x=>x.id!==p.id);delete checks[p.id];save();
+   }
+  };
+  row.append(title,info,btn,del);box.appendChild(row);
+ });
+}
+function copyPrompt(){
+ if(!current){alert("先に開発計画を作ってね");return;}
+ const text=buildPrompt();
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(()=>alert("指示書をコピーしたよ！")).catch(()=>fallbackCopy(text));
+ }else fallbackCopy(text);
+}
+function fallbackCopy(text){
+ const t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();
+ try{document.execCommand("copy");alert("コピーしたよ！");}
+ catch(e){alert("コピーできなかったので、指示書を保存してね。");}
+ t.remove();
+}
+function buildPrompt(){
+ return "あなたはBEYOND AI STUDIOの開発チームです。\n"+
+ "以下の企画を、予算と技術的制約を守って実現してください。\n\n"+
+ "プロジェクト："+current.name+
+ "\nアイデア："+current.idea+
+ "\n対象："+current.device+
+ "\n予算："+current.budget+
+ "\n優先事項："+(current.priority||"未指定")+
+ "\n\nまず仕様・制作手順・リスクを提示し、その後、実装とテストを段階的に進めてください。"+
+ "\n不明点や費用が発生する場合は、実行前に確認してください。"+
+ "\n既存の著作物を無断複製せず、オリジナルの素材を使用してください。";
+}
+function downloadText(text,filename,type){
+ const blob=new Blob([text],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download=filename;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function downloadPrompt(){
+ if(!current){alert("先に開発計画を作ってね");return;}
+ downloadText(buildPrompt(),"BEYOND_開発指示書.txt","text/plain;charset=utf-8");
+}
+function exportJSON(){
+ downloadText(JSON.stringify({projects,checks},null,2),"BEYOND_PROJECTS.json","application/json");
+}
+function importJSON(event){
+ const file=event.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(reader.result);
+   if(!Array.isArray(data.projects)||typeof data.checks!=="object")throw Error();
+   projects=data.projects;checks=data.checks;save();alert("読み込み完了！");
+  }catch(e){alert("このJSONは読み込めませんでした。");}
+ };
+ reader.readAsText(file);event.target.value="";
+}
+function clearInputs(){
+ ["name","idea","priority"].forEach(id=>$(id).value="");
+}
+function resetTasks(){
+ if(!current)return;
+ if(confirm("進捗をすべてリセットする？")){
+  checks[current.id]=Array(7).fill(false);save();renderTasks();
+ }
+}
+function showTab(tab){
+ document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+ $(tab).classList.remove("hidden");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+update();
+renderTasks();
+</script>
+</body>
+</html>
+alert("BEYOND TEST OK");
