@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b25">
+<title>陽天のこえものがたり</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;overflow:hidden;color:white;
+ font-family:system-ui,sans-serif;
+ background:radial-gradient(circle at 50% 40%,#263c83,#10132f 55%,#07091b);
+}
+#game{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:20px 14px;position:relative}
+header{text-align:center;z-index:2}
+h1{font-size:clamp(25px,7vw,42px);margin:5px;text-shadow:0 0 20px #7cecff}
+#subtitle{color:#c9d8ff;font-size:14px}
+#stage{position:absolute;inset:0;overflow:hidden}
+#effects{width:100%;height:100%;position:absolute;inset:0}
+#hero{
+ position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);
+ font-size:clamp(100px,28vw,180px);
+ filter:drop-shadow(0 0 25px #80eaff);
+ transition:transform .2s;
+ animation:float 3s ease-in-out infinite;
+}
+@keyframes float{50%{translate:0 -15px}}
+#message{
+ position:absolute;top:70%;width:100%;text-align:center;
+ font-size:clamp(22px,6vw,34px);font-weight:900;
+ text-shadow:0 0 15px #fff;
+}
+#controls{z-index:3;width:min(100%,440px);display:grid;gap:12px}
+button{
+ border:0;border-radius:18px;padding:15px 18px;
+ color:white;font-size:17px;font-weight:800;
+ background:linear-gradient(135deg,#397bff,#9b4dff);
+ box-shadow:0 5px 20px #0007;
+}
+#start{background:linear-gradient(135deg,#00b98b,#1684e8);font-size:20px}
+#mode{background:#303b70}
+#status{text-align:center;font-size:13px;color:#d5e2ff;min-height:20px}
+#meter{height:9px;border-radius:20px;background:#ffffff30;overflow:hidden}
+#level{height:100%;width:0%;background:linear-gradient(90deg,#36e6ff,#ffdc43,#ff4c83);transition:width .08s}
+#story{font-size:13px;text-align:center;color:#d9e5ff}
+</style>
+</head>
+<body>
+<div id="game">
+ <div id="stage">
+  <canvas id="effects"></canvas>
+  <div id="hero">🐉</div>
+  <div id="message">声を聞かせてね！</div>
+ </div>
+ <header>
+  <h1>✨ 陽天のこえものがたり ✨</h1>
+  <div id="subtitle">きみの声で世界が動き出す！</div>
+ </header>
+ <div id="controls">
+  <div id="story">🌟 まだ冒険は始まっていないよ</div>
+  <div id="meter"><div id="level"></div></div>
+  <div id="status">マイクはまだ使っていません</div>
+  <button id="start">🎤 あそびをはじめる</button>
+  <button id="mode">モード：ストーリー</button>
+ </div>
+</div>
+<script>
+const canvas=document.getElementById("effects");
+const ctx=canvas.getContext("2d");
+const hero=document.getElementById("hero");
+const message=document.getElementById("message");
+const statusText=document.getElementById("status");
+const level=document.getElementById("level");
+const storyText=document.getElementById("story");
+const startButton=document.getElementById("start");
+const modeButton=document.getElementById("mode");
+
+let audioContext, analyser, stream, source;
+let running=false, mode="story";
+let particles=[];
+let lastTrigger=0, voiceStarted=0, wasLoud=false;
+let chapter=0, lastEffect="";
+
+const stories=[
+ {hero:"🐉",text:"ドラゴンが目を覚ました！",world:"🌈 虹の谷"},
+ {hero:"🦖",text:"恐竜があらわれた！",world:"🌋 ふしぎな火山"},
+ {hero:"🦄",text:"魔法の力がわきあがる！",world:"✨ 星の王国"},
+ {hero:"🦁",text:"勇者のライオンが登場！",world:"🌳 まほうの森"},
+ {hero:"🐳",text:"大きなクジラが空を泳ぐ！",world:"🌊 空の海"},
+ {hero:"🐲",text:"伝説のドラゴンに変身！",world:"🔥 伝説の城"}
+];
+
+function resize(){
+ canvas.width=innerWidth*devicePixelRatio;
+ canvas.height=innerHeight*devicePixelRatio;
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+}
+addEventListener("resize",resize);
+resize();
+
+function burst(power=1){
+ const colors=["#fff36a","#61efff","#ff6bce","#a78bfa","#ffffff","#65ffb4"];
+ const count=Math.round(18+power*45);
+ for(let i=0;i<count;i++){
+  const angle=Math.random()*Math.PI*2;
+  const speed=(2+Math.random()*7)*power;
+  particles.push({
+   x:innerWidth/2,y:innerHeight*.48,
+   vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+   life:1,size:3+Math.random()*9,
+   color:colors[Math.floor(Math.random()*colors.length)],
+   shape:Math.random()>.5?"star":"circle"
+  });
+ }
+}
+
+function animate(){
+ ctx.clearRect(0,0,innerWidth,innerHeight);
+ particles=particles.filter(p=>p.life>0);
+ for(const p of particles){
+  p.x+=p.vx;p.y+=p.vy;p.vy+=.035;
+  p.life-=.018;p.vx*=.99;p.vy*=.99;
+  ctx.globalAlpha=Math.max(0,p.life);
+  ctx.fillStyle=p.color;
+  ctx.beginPath();
+  if(p.shape==="star"){
+   ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);
+  }else{
+   ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);
+  }
+  ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ requestAnimationFrame(animate);
+}
+animate();
+
+function react(volume,duration=0){
+ const now=Date.now();
+ if(now-lastTrigger<450)return;
+ lastTrigger=now;
+
+ let power=volume>.16?3:volume>.075?2:1;
+ let effect,words;
+
+ if(duration>1100){
+  power=3;effect="ultimate";
+  words="🌟 ひっさつ！スーパーまほう！！";
+ }else if(power===3){
+  effect="explosion";words="💥 すごい！大ばくはつ！！";
+ }else if(power===2){
+  effect="magic";words="✨ まほうがひかった！";
+ }else{
+  effect="light";words="⭐ 星がキラキラ！";
+ }
+
+ burst(power);
+ message.textContent=words;
+ hero.style.transform=`translate(-50%,-50%) scale(${1+power*.18}) rotate(${Math.random()*16-8}deg)`;
+ setTimeout(()=>hero.style.transform="translate(-50%,-50%) scale(1)",280);
+
+ if(mode==="story"){
+  chapter++;
+  const s=stories[(chapter-1)%stories.length];
+  hero.textContent=s.hero;
+  storyText.textContent=`${s.world}　冒険 ${chapter}`;
+  if(chapter%3===0){
+   message.textContent=s.text;
+   burst(3);
+  }
+ }
+ lastEffect=effect;
+}
+
+function listen(){
+ if(!running||!analyser)return;
+ const data=new Uint8Array(analyser.fftSize);
+ analyser.getByteTimeDomainData(data);
+ let sum=0;
+ for(let i=0;i<data.length;i++){
+  const v=(data[i]-128)/128;
+  sum+=v*v;
+ }
+ const volume=Math.sqrt(sum/data.length);
+ level.style.width=Math.min(100,volume*350)+"%";
+
+ const threshold=.025;
+ if(volume>threshold){
+  if(!wasLoud){
+   voiceStarted=Date.now();
+   wasLoud=true;
+   react(volume,0);
+  }
+  statusText.textContent="🎉 声をキャッチ！";
+ }else if(wasLoud){
+  const duration=Date.now()-voiceStarted;
+  if(duration>700)react(.2,duration);
+  wasLoud=false;
+  statusText.textContent="声を待っているよ！";
+ }
+ requestAnimationFrame(listen);
+}
+
+async function startGame(){
+ if(running){
+  stopGame();return;
+ }
+ try{
+  statusText.textContent="マイクを準備中...";
+  stream=await navigator.mediaDevices.getUserMedia({
+   audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}
+  });
+  audioContext=new (window.AudioContext||window.webkitAudioContext)();
+  await audioContext.resume();
+  analyser=audioContext.createAnalyser();
+  analyser.fftSize=1024;
+  source=audioContext.createMediaStreamSource(stream);
+  source.connect(analyser);
+  running=true;
+  startButton.textContent="⏹ あそびをおわる";
+  statusText.textContent="声を出してみてね！";
+  message.textContent="さあ、冒険のはじまり！";
+  listen();
+ }catch(error){
+  statusText.textContent="マイクを使えなかったよ。Safariの設定と許可を確認してね。";
+ }
+}
+
+function stopGame(){
+ running=false;
+ if(stream)stream.getTracks().forEach(track=>track.stop());
+ if(audioContext)audioContext.close();
+ stream=null;audioContext=null;analyser=null;source=null;
+ level.style.width="0%";
+ startButton.textContent="🎤 あそびをはじめる";
+ statusText.textContent="マイクを停止しました";
+ message.textContent="また声を聞かせてね！";
+}
+
+startButton.addEventListener("click",startGame);
+modeButton.addEventListener("click",()=>{
+ mode=mode==="story"?"free":"story";
+ modeButton.textContent=mode==="story"?"モード：ストーリー":"モード：自由エフェクト";
+ storyText.textContent=mode==="story"?"🌟 声で冒険を進めよう！":"🎨 声で自由に遊ぼう！";
+});
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden&&running)stopGame();
+});
+</script>
+</body>
+</html>
