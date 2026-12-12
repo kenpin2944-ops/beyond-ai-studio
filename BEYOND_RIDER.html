@@ -18,8 +18,9 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .stat small{display:block;font-size:9px;color:#777;font-weight:bold}
 .stat b{font-size:22px}
 #bottom{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;justify-content:space-between;align-items:end;pointer-events:none}
-#mic{pointer-events:auto;border:2px solid #111;background:#fff;border-radius:30px;padding:10px 14px;font-weight:900}
-#mic.active{background:#ffd928}
+#mic,#music{pointer-events:auto;border:2px solid #111;background:#fff;border-radius:30px;padding:10px 13px;font-weight:900;font-size:11px}
+#mic.active,#music.active{background:#ffd928}
+#controls{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 #hint{font-size:10px;font-weight:bold;text-align:right;line-height:1.5}
 #micmeter{height:7px;width:100px;background:#eee;border:1px solid #111;margin-top:5px}
 #micbar{height:100%;width:0;background:#ffd928}
@@ -43,7 +44,10 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
  </div>
 </div>
 <div id="bottom">
- <button id="mic">🎙 VOICE JUMP : OFF</button>
+ <div id="controls">
+  <button id="mic">🎙 VOICE JUMP : OFF</button>
+  <button id="music" class="active">🎵 BGM : ON</button>
+ </div>
  <div>
   <div id="hint">TAP / VOICE TO JUMP<br>障害物をよけて進め！</div>
   <div id="micmeter"><div id="micbar"></div></div>
@@ -66,7 +70,7 @@ const canvas=document.getElementById('game');
 const ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 
-let W=0,H=0,DPR=1,groundY=0,S=1;
+let W=0,H=0,DPR=1,S=1,groundY=0;
 function resize(){
  const r=canvas.getBoundingClientRect();
  W=r.width;H=r.height;
@@ -86,6 +90,118 @@ let speed=255,spawnIn=1,obstacles=[],particles=[],coins=[];
 $('best').textContent=best;
 const rider={x:0,y:0,vy:0,grounded:true};
 
+/* ==========================
+   ゲーム専用サウンドシステム
+   マイク用AudioContextとは完全分離
+========================== */
+let gameAudio=null;
+let musicTimer=null;
+let musicOn=true;
+let musicStep=0;
+
+function initGameAudio(){
+ const AudioClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioClass)return false;
+
+ if(!gameAudio){
+  gameAudio=new AudioClass();
+ }
+ if(gameAudio.state==='suspended'){
+  gameAudio.resume();
+ }
+ return true;
+}
+
+function playTone(freq,duration,type,volume,delay=0){
+ if(!gameAudio)return;
+ const t=gameAudio.currentTime+delay;
+ const osc=gameAudio.createOscillator();
+ const gain=gameAudio.createGain();
+ osc.type=type||'square';
+ osc.frequency.setValueAtTime(freq,t);
+ gain.gain.setValueAtTime(0.0001,t);
+ gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),t+.012);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ osc.connect(gain);
+ gain.connect(gameAudio.destination);
+ osc.start(t);
+ osc.stop(t+duration+.03);
+}
+
+const melody=[
+ 523,659,784,659,523,659,880,784,
+ 659,784,988,784,659,523,587,659
+];
+
+function musicTick(){
+ if(!gameAudio||!musicOn||gameAudio.state!=='running')return;
+ const i=musicStep%melody.length;
+ const note=melody[i];
+ playTone(note,.14,'square',.035);
+ if(i%4===0){
+  playTone(note/2,.18,'triangle',.045);
+ }
+ if(i%2===0){
+  playTone(120,.045,'square',.012,.02);
+ }
+ musicStep++;
+}
+
+function startMusic(){
+ if(!gameAudio||!musicOn)return;
+ if(musicTimer)clearInterval(musicTimer);
+ musicStep=0;
+ musicTick();
+ musicTimer=setInterval(musicTick,180);
+}
+
+function stopMusic(){
+ if(musicTimer){
+  clearInterval(musicTimer);
+  musicTimer=null;
+ }
+}
+
+function soundEffect(type){
+ if(!gameAudio)return;
+ if(gameAudio.state==='suspended')gameAudio.resume();
+
+ if(type==='jump'){
+  playTone(420,.09,'square',.07);
+  playTone(660,.13,'square',.05,.07);
+ }
+ if(type==='coin'){
+  playTone(880,.08,'sine',.065);
+  playTone(1320,.13,'sine',.05,.07);
+ }
+ if(type==='over'){
+  playTone(330,.18,'sawtooth',.055);
+  playTone(220,.22,'sawtooth',.05,.16);
+  playTone(110,.35,'triangle',.07,.35);
+ }
+}
+
+function toggleMusic(){
+ musicOn=!musicOn;
+ $('music').textContent=musicOn?'🎵 BGM : ON':'🔇 BGM : OFF';
+ $('music').classList.toggle('active',musicOn);
+ if(musicOn){
+  initGameAudio();
+  startMusic();
+ }else{
+  stopMusic();
+ }
+}
+
+/* STARTボタンはiPhoneの音声再生許可を得る操作にもなる */
+$('music').addEventListener('click',()=>{
+ initGameAudio();
+ toggleMusic();
+});
+
+/* ==========================
+   ゲーム本体
+========================== */
 function reset(){
  state='run';elapsed=0;distance=0;speed=255;
  spawnIn=.8;obstacles=[];particles=[];coins=[];
@@ -94,15 +210,18 @@ function reset(){
  $('distance').textContent='0';
  $('overlay').style.display='none';
 }
+
 function jump(){
  if(state!=='run'||!rider.grounded)return false;
  rider.vy=-500*S;rider.grounded=false;
+ soundEffect('jump');
  for(let i=0;i<5;i++)particles.push({
   x:rider.x-5,y:groundY-3,
   vx:-35-Math.random()*70,vy:-Math.random()*65,life:.25
  });
  return true;
 }
+
 function spawnObstacle(){
  const r=Math.random();
  if(r<.17)obstacles.push({type:'hole',x:W+30,w:(38+Math.random()*25)*S});
@@ -112,8 +231,11 @@ function spawnObstacle(){
  else if(r<.88)obstacles.push({type:'bar',x:W+30,w:39*S});
  else obstacles.push({type:'triple',x:W+30,w:65*S,h:18*S});
 }
+
 function gameOver(){
+ if(state!=='run')return;
  state='over';
+ soundEffect('over');
  best=Math.max(best,Math.floor(distance));
  localStorage.setItem('beyondRiderBest',best);
  $('best').textContent=best;
@@ -122,6 +244,7 @@ function gameOver(){
  $('start').textContent='TRY AGAIN';
  $('overlay').style.display='flex';
 }
+
 function update(dt){
  if(state!=='run')return;
  elapsed+=dt;distance+=speed*dt*.035;
@@ -156,10 +279,15 @@ function update(dt){
  if(Math.random()<dt*.12)coins.push({x:W+20,y:groundY-(65+Math.random()*45)*S,r:5*S});
  for(const c of coins){
   const dx=rider.x+16*S-c.x,dy=rider.y-5*S-c.y;
-  if(dx*dx+dy*dy<19*19*S*S){c.x=-100;distance+=10}
+  if(dx*dx+dy*dy<19*19*S*S){
+   c.x=-100;
+   distance+=10;
+   soundEffect('coin');
+  }
  }
  $('distance').textContent=Math.floor(distance);
 }
+
 function draw(){
  ctx.clearRect(0,0,W,H);
  ctx.strokeStyle='#111';ctx.lineWidth=2;
@@ -240,6 +368,7 @@ function draw(){
  ctx.restore();
  ctx.fillStyle='#ffd928';ctx.fillRect(rider.x+11*S,groundY+14,7*S,3);
 }
+
 function frame(t){
  if(!last)last=t;
  let dt=Math.min(.04,(t-last)/1000);
@@ -253,15 +382,23 @@ canvas.addEventListener('pointerdown',e=>{
  e.preventDefault();
  if(state==='run')jump();
 });
+
+/* START時に音声を起動する */
 $('start').addEventListener('click',()=>{
+ initGameAudio();
+ if(musicOn)startMusic();
+
  $('title').textContent='BEYOND RIDER';
  $('description').innerHTML='自転車は自動で走る！<br>画面タップでジャンプ。<br>マイクをONにすれば声でもジャンプ！<br>段差・穴・連続障害物を突破しよう。';
  $('start').textContent='START RIDE';
  reset();
 });
 
-/* 音声ジャンプ：シンプルな音量判定 */
-let audioCtx=null,stream=null,analyser=null;
+/* ==========================
+   マイク音声ジャンプ
+   ゲームBGMとは別のAudioContext
+========================== */
+let micAudioCtx=null,stream=null,analyser=null;
 let micOn=false,micRaf=0;
 let voiceDuration=0,quietDuration=0,lastMicFrame=0;
 let noiseFloor=.001;
@@ -277,10 +414,11 @@ async function toggleMic(){
    },
    video:false
   });
-  audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-  await audioCtx.resume();
-  const source=audioCtx.createMediaStreamSource(stream);
-  analyser=audioCtx.createAnalyser();
+  const AudioClass=window.AudioContext||window.webkitAudioContext;
+  micAudioCtx=new AudioClass();
+  await micAudioCtx.resume();
+  const source=micAudioCtx.createMediaStreamSource(stream);
+  analyser=micAudioCtx.createAnalyser();
   analyser.fftSize=1024;
   analyser.smoothingTimeConstant=0;
   source.connect(analyser);
@@ -297,16 +435,18 @@ async function toggleMic(){
   $('mic').textContent='🎙 MIC RETRY';
  }
 }
+
 function stopMic(){
  micOn=false;cancelAnimationFrame(micRaf);
  if(stream)stream.getTracks().forEach(t=>t.stop());
- if(audioCtx)audioCtx.close();
- stream=null;audioCtx=null;analyser=null;
+ if(micAudioCtx)micAudioCtx.close();
+ stream=null;micAudioCtx=null;analyser=null;
  $('mic').textContent='🎙 VOICE JUMP : OFF';
  $('mic').classList.remove('active');
  $('micstatus').textContent='MIC OFF';
  $('micbar').style.width='0%';
 }
+
 function monitorMic(){
  if(!micOn||!analyser)return;
  const now=performance.now();
@@ -315,31 +455,21 @@ function monitorMic(){
 
  const samples=new Float32Array(analyser.fftSize);
  analyser.getFloatTimeDomainData(samples);
- let sum=0,peak=0;
- for(let i=0;i<samples.length;i++){
-  const a=Math.abs(samples[i]);
-  sum+=samples[i]*samples[i];
-  if(a>peak)peak=a;
- }
+ let sum=0;
+ for(let i=0;i<samples.length;i++)sum+=samples[i]*samples[i];
  const rms=Math.sqrt(sum/samples.length);
 
- // 音量メーター
  $('micbar').style.width=Math.min(100,rms*1200)+'%';
 
- // 静かな間だけ環境音の基準を更新
  if(rms<.018){
   noiseFloor=noiseFloor*.98+rms*.02;
  }
-
- // 小さな声にも反応するように設定
  const threshold=Math.max(.0035,noiseFloor*2.0);
  const isVoice=rms>threshold;
 
  if(isVoice){
   voiceDuration+=dt;
   quietDuration=0;
-
-  // 連続した声を一定時間検知したら一度だけジャンプ
   if(voiceDuration>=.045&&state==='run'&&rider.grounded){
    if(jump()){
     voiceDuration=0;
@@ -349,14 +479,13 @@ function monitorMic(){
   $('micstatus').textContent='VOICE DETECTED';
  }else{
   quietDuration+=dt;
-  if(quietDuration>.18){
-   voiceDuration=0;
-  }
+  if(quietDuration>.18)voiceDuration=0;
   $('micstatus').textContent='LISTENING';
  }
 
  micRaf=requestAnimationFrame(monitorMic);
 }
+
 $('mic').addEventListener('click',toggleMic);
 })();
 </script>
