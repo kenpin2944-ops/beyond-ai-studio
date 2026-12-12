@@ -28,8 +28,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .btn{width:100%;padding:14px;background:#111;color:white;border:0;font-size:15px;font-weight:900;letter-spacing:2px;box-shadow:4px 4px 0 #ffd43b}
 .hint{font-size:10px;line-height:1.8;color:#777;margin-top:15px}
 #toast{position:absolute;top:28%;left:50%;transform:translateX(-50%);font-size:23px;font-weight:1000;color:#111;text-shadow:2px 2px #ffd43b;opacity:0;pointer-events:none;white-space:nowrap}
-#micLevel{position:absolute;top:calc(env(safe-area-inset-top) + 94px);right:18px;width:65px;height:3px;background:#ddd;display:none}
-#micFill{height:100%;width:0;background:#e2b400}
+#micLevel{position:absolute;top:calc(env(safe-area-inset-top) + 94px);right:18px;width:65px;height:4px;background:#ddd;display:none;border-radius:5px;overflow:hidden}
+#micFill{height:100%;width:0;background:#e2b400;transition:width .04s}
 #tip{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 13px);left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:1px;color:#999;font-weight:900;white-space:nowrap;pointer-events:none}
 </style>
 </head>
@@ -78,17 +78,13 @@ let rider,obstacles,coins,particles;
 let speed=260,distance=0,score=0,coinCount=0;
 let world=0,spawn=0,coinSpawn=0;
 
-let micStream=null;
-let micContext=null;
-let analyser=null;
-let spectrumAnalyser=null;
-let micData=null;
-let spectrumData=null;
-let micEnabled=false;
+let micStream=null,micContext=null;
+let analyser=null,micData=null,spectrumData=null;
+let micEnabled=false,micGain=null;
 let micCooldown=0;
-let soundThreshold=.010;
-let noiseFloor=.006;
+let noiseFloor=.0025;
 let voiceDuration=0;
+let wasVoice=false;
 let audio=null;
 
 function resize(){
@@ -110,6 +106,7 @@ function reset(){
  world=0;spawn=1.1;coinSpawn=2;
  micCooldown=0;
  voiceDuration=0;
+ wasVoice=false;
  updateHUD();
 }
 
@@ -242,7 +239,7 @@ function update(dt){
   o.x-=speed*dt;
   if(!o.passed&&o.x<rider.x+13&&o.x+o.w>rider.x-13){
    if(o.type==="block"){
-    if(rider.y+2>ground-o.h) {end();return;}
+    if(rider.y+2>ground-o.h){end();return;}
    }else{
     if(rider.y>ground-27){end();return;}
    }
@@ -382,7 +379,7 @@ canvas.addEventListener("pointerdown",e=>{
  jump();
 },{passive:false});
 
-/* VOICE DETECTION */
+/* IMPROVED MICROPHONE */
 async function enableMic(){
  if(micEnabled){
   disableMic();
@@ -398,7 +395,7 @@ async function enableMic(){
    audio:{
     echoCancellation:true,
     noiseSuppression:true,
-    autoGainControl:false,
+    autoGainControl:true,
     channelCount:1
    }
   });
@@ -409,39 +406,38 @@ async function enableMic(){
 
   const source=micContext.createMediaStreamSource(micStream);
 
-  // 声の低域・高域の不要な音を減らす
+  // 低い振動音を抑える
   const highPass=micContext.createBiquadFilter();
   highPass.type="highpass";
-  highPass.frequency.value=150;
+  highPass.frequency.value=120;
   highPass.Q.value=.7;
 
+  // 声の高い成分も残す
   const lowPass=micContext.createBiquadFilter();
   lowPass.type="lowpass";
-  lowPass.frequency.value=3200;
+  lowPass.frequency.value=4500;
   lowPass.Q.value=.7;
+
+  // 音声入力を増幅して小さな声を拾いやすくする
+  micGain=micContext.createGain();
+  micGain.gain.value=2.4;
 
   analyser=micContext.createAnalyser();
   analyser.fftSize=2048;
-  analyser.smoothingTimeConstant=.12;
-
-  spectrumAnalyser=micContext.createAnalyser();
-  spectrumAnalyser.fftSize=2048;
-  spectrumAnalyser.smoothingTimeConstant=.15;
+  analyser.smoothingTimeConstant=.08;
 
   source.connect(highPass);
   highPass.connect(lowPass);
-  lowPass.connect(analyser);
-
-  // 声の周波数帯を調べるための解析
-  source.connect(spectrumAnalyser);
+  lowPass.connect(micGain);
+  micGain.connect(analyser);
 
   micData=new Uint8Array(analyser.fftSize);
-  spectrumData=new Uint8Array(spectrumAnalyser.frequencyBinCount);
+  spectrumData=new Uint8Array(analyser.frequencyBinCount);
 
-  noiseFloor=.006;
+  noiseFloor=.0025;
   voiceDuration=0;
+  wasVoice=false;
   micCooldown=0;
-  soundThreshold=.010;
 
   micEnabled=true;
   $("mic").textContent="🎤 MIC ON";
@@ -459,13 +455,12 @@ async function enableMic(){
 function monitorMic(){
  if(!micEnabled)return;
  requestAnimationFrame(monitorMic);
-
- if(!analyser||!spectrumAnalyser||!micData||!spectrumData)return;
+ if(!analyser||!micData||!spectrumData)return;
 
  analyser.getByteTimeDomainData(micData);
- spectrumAnalyser.getByteFrequencyData(spectrumData);
+ analyser.getByteFrequencyData(spectrumData);
 
- // フィルター後の音量
+ // 音量を測定
  let sum=0;
  for(let i=0;i<micData.length;i++){
   const v=(micData[i]-128)/128;
@@ -473,65 +468,60 @@ function monitorMic(){
  }
  const rms=Math.sqrt(sum/micData.length);
 
- // 周波数帯ごとの音の強さ
- const binHz=micContext.sampleRate/spectrumAnalyser.fftSize;
+ // 声の周波数帯のエネルギーを測定
+ const binHz=micContext.sampleRate/analyser.fftSize;
  let voicePower=0;
  let totalPower=0;
  let lowPower=0;
  let highPower=0;
- let strongest=0;
- let strongestHz=0;
 
  for(let i=0;i<spectrumData.length;i++){
   const hz=i*binHz;
   const value=spectrumData[i]/255;
   const power=value*value;
 
-  if(hz>=80&&hz<=7000)totalPower+=power;
-  if(hz>=180&&hz<=2800)voicePower+=power;
-  if(hz>=80&&hz<180)lowPower+=power;
-  if(hz>3200&&hz<=7000)highPower+=power;
-
-  if(hz>=100&&hz<=1200&&value>strongest){
-   strongest=value;
-   strongestHz=hz;
-  }
+  if(hz>=70&&hz<=6500)totalPower+=power;
+  if(hz>=120&&hz<=4000)voicePower+=power;
+  if(hz>=70&&hz<120)lowPower+=power;
+  if(hz>4000&&hz<=6500)highPower+=power;
  }
 
  const voiceRatio=voicePower/(totalPower+.000001);
  const lowRatio=lowPower/(totalPower+.000001);
  const highRatio=highPower/(totalPower+.000001);
 
- // 周囲の音量に合わせてノイズ基準をゆっくり調整
- const candidate=
-  rms>Math.max(.010,noiseFloor*2.15)&&
-  voiceRatio>.48&&
-  strongest>.035&&
-  strongestHz>=100&&
-  strongestHz<=1200&&
-  lowRatio<.48&&
-  highRatio<.42;
+ // 周囲の環境音を少しずつ学習
+ const threshold=Math.max(.0035,noiseFloor*1.65);
 
- // 声らしくない音のときだけ環境音基準を更新
+ // 声らしい音の条件。前回よりかなり拾いやすく設定
+ const candidate=
+  rms>threshold&&
+  voiceRatio>.28&&
+  lowRatio<.65&&
+  highRatio<.65;
+
+ // 周囲の音が静かなときに基準を更新
  if(!candidate){
-  noiseFloor=noiseFloor*.985+rms*.015;
- }else{
-  voiceDuration+=1/60;
+  noiseFloor=noiseFloor*.992+rms*.008;
  }
 
- const displayLevel=Math.min(100,rms*1700);
- $("micFill").style.width=displayLevel+"%";
+ // 音量メーター
+ $("micFill").style.width=Math.min(100,rms*1800)+"%";
 
- // 一瞬のノイズではなく、声らしい音が続いた場合に反応
+ // 短い雑音ではなく、声らしい音が少し続いたら反応
  if(candidate){
-  if(state==="run"&&rider.grounded&&voiceDuration>=.075&&micCooldown<=0){
-   if(jump()){
+  voiceDuration+=1/60;
+
+  if(!wasVoice&&state==="run"&&rider.grounded&&micCooldown<=0){
+   if(voiceDuration>=.045&&jump()){
     micCooldown=.42;
     voiceDuration=0;
    }
   }
+  wasVoice=true;
  }else{
-  voiceDuration=Math.max(0,voiceDuration-.035);
+  voiceDuration=0;
+  wasVoice=false;
  }
 }
 
@@ -539,17 +529,16 @@ function disableMic(){
  micEnabled=false;
 
  if(micStream)micStream.getTracks().forEach(t=>t.stop());
- if(micContext){
-  micContext.close().catch(()=>{});
- }
+ if(micContext)micContext.close().catch(()=>{});
 
  micStream=null;
  micContext=null;
  analyser=null;
- spectrumAnalyser=null;
  micData=null;
  spectrumData=null;
+ micGain=null;
  voiceDuration=0;
+ wasVoice=false;
 
  $("mic").textContent="🎤 MIC OFF";
  $("mic").classList.remove("on");
