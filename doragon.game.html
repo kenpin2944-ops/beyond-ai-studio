@@ -15,7 +15,7 @@
 .brand{font-size:11px;letter-spacing:.22em;color:#d9e7f8;text-shadow:0 2px 12px #000}.brand b{display:block;font-size:18px;letter-spacing:.12em;color:var(--gold)}
 .pill{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px);border-radius:14px;padding:9px 12px;font-size:11px;color:#e9f2ff}
 #stats{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}.stat strong{display:block;color:var(--gold);font-size:15px}
-#crosshair{position:absolute;left:50%;top:47%;width:18px;height:18px;transform:translate(-50%,-50%);opacity:.65}
+#combatInfo{position:absolute;top:202px;left:14px;width:min(210px,54vw);font-size:10px;line-height:1.5} .meter{height:8px;border-radius:9px;background:#ffffff30;overflow:hidden;margin:4px 0 7px}.meter>i{display:block;height:100%;width:100%;border-radius:9px;transition:width .15s}.meter.hp>i{background:linear-gradient(90deg,#d83b55,#ff9b78)}.meter.ult>i{background:linear-gradient(90deg,#5b9dff,#d4a4ff);box-shadow:0 0 10px #a98cff} #crosshair{position:absolute;left:50%;top:47%;width:18px;height:18px;transform:translate(-50%,-50%);opacity:.65}
 #crosshair:before,#crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 8px #9edcff}
 #crosshair:before{width:1px;height:18px;left:8px}#crosshair:after{height:1px;width:18px;top:8px}
 #bottom{position:absolute;left:14px;right:14px;bottom:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
@@ -51,11 +51,16 @@
   </div>
  </div>
  <div id="crosshair"></div>
+ <div id="gameInfo" class="pill" style="position:absolute;top:76px;left:14px;max-width:65%;font-size:10px;line-height:1.6">エリア：<b id="regionName">翠緑の高原</b><br>Lv.<b id="level">1</b>　EXP <b id="exp">0/100</b>　討伐 <b id="kills">0</b></div>
+ <div id="environmentInfo" class="pill" style="position:absolute;top:154px;left:14px;font-size:10px;line-height:1.5">🌤️ <b id="weatherName">晴天</b>　｜　<b id="dayName">昼</b></div>
+ <div id="combatInfo" class="pill">竜の生命力 <b id="hpText">100 / 100</b><div class="meter hp"><i id="hpFill"></i></div>必殺ゲージ <b id="ultText">0%</b><div class="meter ult"><i id="ultFill"></i></div><span id="ultHint">ゲージを溜めて必殺技！</span></div>
+ <div id="bossBar" class="pill" style="display:none;position:absolute;top:76px;right:14px;width:min(220px,42%);font-size:10px">BOSS：<b id="bossName">---</b><div style="height:7px;background:#ffffff30;border-radius:9px;margin-top:6px;overflow:hidden"><div id="bossFill" style="height:100%;width:100%;background:linear-gradient(90deg,#ff4c68,#ffb06b)"></div></div></div>
  <div id="bottom">
   <div class="hint">左スティック：進行方向<br>画面スワイプ：視点操作<br>ブーストで急加速 / ブレスで属性攻撃</div>
   <div class="controls">
    <div id="joystick"><div id="stick"></div></div>
    <button class="action" id="boost">BOOST<small>長押し</small></button>
+   <button class="action" id="ultimate">ULTIMATE<small>必殺技</small></button>
    <button class="action hot" id="breath">BREATH<small>属性攻撃</small></button>
   </div>
  </div>
@@ -70,14 +75,28 @@
    <button class="dragon-choice" data-dragon="1"><span class="emoji">⚡</span><b>蒼雷竜</b><small>雷・電撃ブレス</small></button>
    <button class="dragon-choice" data-dragon="2"><span class="emoji">❄️</span><b>白霜竜</b><small>氷・冷気ブレス</small></button>
   </div>
-  <button class="primary" id="start">FLY INTO THE SKY　▶</button>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="action" id="loadSave">セーブデータ読込</button><button class="action" id="showGuide">操作・冒険情報</button></div>
+  <button class="primary" id="start" style="margin-top:10px">FLY INTO THE SKY　▶</button>
   <p style="font-size:10px;margin:12px 0 0">※ 3D描画ライブラリの読み込みにインターネットを使用します。マイクは任意です。</p>
  </div>
 </div>
+<div id="menuPanel" style="display:none;position:fixed;z-index:9;inset:0;background:#020914d9;backdrop-filter:blur(8px);padding:18px;overflow:auto;place-items:center">
+ <div class="panel" style="max-width:560px"><div class="eyebrow">DRAGON SYSTEM</div><h1 style="font-size:30px">冒険メニュー</h1>
+ <div id="menuStats" style="font-size:13px;line-height:2;color:#dce9f7"></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0">
+  <button class="action" id="upgradeBtn">竜の強化</button><button class="action" id="evolveBtn">竜の進化</button>
+  <button class="action" id="skillBtn">スキルツリー</button><button class="action" id="companionBtn">相棒ドラゴン</button>
+  <button class="action" id="dungeonBtn">ANCIENT RIFT</button><button class="action" id="craftBtn">レア装備クラフト</button>
+  <button class="action" id="awakeningBtn" style="grid-column:1/-1;border-color:#f6c978;color:#ffe2a6">属性覚醒</button>
+ </div><div id="menuMessage" style="min-height:60px;color:#f6d99e;font-size:12px;line-height:1.7"></div>
+ <button class="primary" id="resumeBtn">冒険に戻る</button><button class="action" id="saveBtn" style="width:100%;margin-top:8px">セーブする</button>
+ </div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=s=>document.querySelector(s);
 let scene,camera,renderer,clock,dragon,world,particles=[],breathParticles=[],selected=0,started=false,boosting=false,breathing=false,micOn=false,audioCtx,analyser,micData;
+let skyLight, sunLight, weatherPoints, starPoints, weatherPositions, weatherVelocities=[], weatherMode=0, weatherClock=0, lightningClock=0, environmentClock=0;
+const weatherNames=[['☀️','晴天'],['🌧️','雨'],['❄️','雪'],['⛈️','雷雨']];
 const configs=[
  {name:'紅蓮竜',body:0x741e20,wing:0x32151d,glow:0xff672c,breath:0xff5a20,accent:0xffc16d},
  {name:'蒼雷竜',body:0x174d78,wing:0x102b4b,glow:0x45c9ff,breath:0x77eaff,accent:0xc4f7ff},
@@ -124,6 +143,18 @@ function makeDragon(){
  // dorsal ridges
  for(let i=0;i<6;i++)mesh(new THREE.ConeGeometry(.07,.22,7),hornMat,dragon,[0,-.35,-1.0-i*.22],[Math.PI/2,0,0]);
  dragon.userData.skin=skin;
+ // Ultimate-ready aura: a glowing ring and orbiting elemental sparks.
+ const aura=new THREE.Group();aura.position.set(0,-.45,-1.1);aura.visible=false;dragon.add(aura);
+ const auraMat=new THREE.MeshBasicMaterial({color:c.glow,transparent:true,opacity:.72});
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(1.18,.035,8,64),auraMat);halo.rotation.x=.35;aura.add(halo);
+ for(let i=0;i<3;i++){const orb=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:c.accent}));orb.userData.phase=i*Math.PI*2/3;aura.add(orb)}
+ dragon.userData.aura=aura;
+ // Elemental awakening crest: three luminous rings and orbiting shards.
+ const awaken=new THREE.Group();awaken.position.set(0,-.48,-1.12);awaken.visible=false;dragon.add(awaken);
+ const awakenMat=new THREE.MeshBasicMaterial({color:c.glow,transparent:true,opacity:.62,wireframe:true});
+ for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.38+i*.22,.025,6,48),awakenMat.clone());ring.rotation.set(.35+i*.55,.2+i*.7,.15);awaken.add(ring)}
+ for(let i=0;i<8;i++){const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.105,0),new THREE.MeshBasicMaterial({color:c.accent,emissive:c.glow,emissiveIntensity:.35}));shard.userData.phase=i*Math.PI/4;awaken.add(shard)}
+ dragon.userData.awakening=awaken;
 }
 function terrain(){
  world=new THREE.Group();scene.add(world);
@@ -172,14 +203,24 @@ function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x8db6d0);scene.fog=new THREE.FogExp2(0x9ebbc9,.00075);
  camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,2600);camera.position.set(0,0,0);
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;$('#game').appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xd7efff,0x35402e,2.0));
- let sun=new THREE.DirectionalLight(0xffe3bd,3.2);sun.position.set(-300,500,-250);scene.add(sun);
+ skyLight=new THREE.HemisphereLight(0xd7efff,0x35402e,2.0);scene.add(skyLight);
+ sunLight=new THREE.DirectionalLight(0xffe3bd,3.2);sunLight.position.set(-300,500,-250);scene.add(sunLight);
  let fill=new THREE.DirectionalLight(0x8bcfff,1.5);fill.position.set(300,80,200);scene.add(fill);
+ // Reusable weather particle field: lightweight enough for mobile browsers.
+ const count=weatherMode===1||weatherMode===3?420:weatherMode===2?260:0;
+ weatherPositions=new Float32Array(420*3);weatherVelocities=[];
+ for(let i=0;i<420;i++){weatherPositions[i*3]=(Math.random()-.5)*150;weatherPositions[i*3+1]=(Math.random()-.5)*100;weatherPositions[i*3+2]=-Math.random()*120;weatherVelocities.push(.7+Math.random()*1.8)}
+ const weatherGeo=new THREE.BufferGeometry();weatherGeo.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3));
+ const weatherMat=new THREE.PointsMaterial({color:0xd9efff,size:weatherMode===2?1.8:1.15,transparent:true,opacity:.72,sizeAttenuation:false});
+ weatherPoints=new THREE.Points(weatherGeo,weatherMat);weatherPoints.frustumCulled=false;weatherPoints.visible=false;scene.add(weatherPoints);
+ const starPos=new Float32Array(260*3);for(let i=0;i<260;i++){starPos[i*3]=(Math.random()-.5)*1100;starPos[i*3+1]=80+Math.random()*420;starPos[i*3+2]=-500-Math.random()*700;}
+ const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
+ starPoints=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:2.1,transparent:true,opacity:.9,sizeAttenuation:false}));starPoints.frustumCulled=false;starPoints.visible=false;scene.add(starPoints);
  terrain();makeDragon();clock=new THREE.Clock();
 }
 function burst(){
  if(!started)return;const c=configs[selected];
- for(let i=0;i<42;i++){
+ for(let i=0;i<18;i++){
   let m=new THREE.Mesh(new THREE.SphereGeometry(.08+Math.random()*.17,7,6),new THREE.MeshBasicMaterial({color:c.breath,transparent:true,opacity:.95}));
   m.position.copy(camera.position).add(new THREE.Vector3((Math.random()-.5)*.6,-.35+(Math.random()-.5)*.5,-2.5));
   let dir=new THREE.Vector3(state.yaw+(Math.random()-.5)*.35,state.pitch+(Math.random()-.5)*.3,-1).normalize();
@@ -192,11 +233,44 @@ async function enableMic(){
  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioCtx=new AudioContext();let src=audioCtx.createMediaStreamSource(stream);analyser=audioCtx.createAnalyser();analyser.fftSize=512;src.connect(analyser);micData=new Uint8Array(analyser.frequencyBinCount);micOn=true;toast('マイク連動 ON：声や音でブレス！');}
  catch(e){toast('マイクを使えません。ボタン操作で遊べます');}
 }
-function start(){if(started)return;started=true;init();$('#overlay').style.display='none';toast('飛行開始！ 空を自由に飛ぼう');animate()}
+function start(){if(started)return;started=true;init();$('#overlay').style.display='none';toast('飛行開始！ 空を自由に飛ぼう');animate();startAdventureSystems()}
+function updateEnvironment(dt,t){
+ environmentClock+=dt;weatherClock+=dt;lightningClock-=dt;
+ // A complete day/night cycle takes about three minutes.
+ const phase=(environmentClock%180)/180;
+ const night=phase<.08||phase>.92;
+ const sunLevel=night?.08:.12+.88*Math.sin(clamp((phase-.08)/.84,0,1)*Math.PI);
+ const regionSky=new THREE.Color(regionData[adventure.regionIndex]?.fog ?? 0x8db6d0);
+ const dayColor=new THREE.Color(0x8db6d0).lerp(regionSky,.28),nightColor=new THREE.Color(0x071326),duskColor=new THREE.Color(0xd27b58);
+ let sky=night?nightColor.clone():dayColor.clone();
+ if(phase>.68&&phase<.82)sky.lerp(duskColor,(phase-.68)/.14*.62);
+ if(phase>.82&&phase<.92)sky.lerp(nightColor,(phase-.82)/.10);
+ scene.background.copy(sky);
+ scene.fog.color.copy(sky).lerp(new THREE.Color(0x9ebbc9),.22);
+ sunLight.intensity=.18+3.05*sunLevel;skyLight.intensity=.45+1.55*sunLevel;
+ sunLight.color.set(night?0x789bd0:phase>.68&&phase<.82?0xffa36e:0xffe3bd);
+ $('#dayName').textContent=night?'夜':phase>.68&&phase<.82?'夕暮れ':'昼';
+ starPoints.visible=night;starPoints.rotation.y=Math.sin(t*.012)*.025;
+ if(weatherClock>42){weatherClock=0;weatherMode=(weatherMode+1)%4;toast('天候変化：'+weatherNames[weatherMode][1]);}
+ $('#weatherName').textContent=weatherNames[weatherMode][0]+' '+weatherNames[weatherMode][1];
+ weatherPoints.visible=weatherMode!==0;
+ const pos=weatherPoints.geometry.attributes.position.array;
+ for(let i=0;i<420;i++){
+  let k=i*3;
+  if(weatherMode===1||weatherMode===3){pos[k]+=weatherVelocities[i]*dt*1.4;pos[k+1]-=(25+weatherVelocities[i]*12)*dt;}
+  else if(weatherMode===2){pos[k]+=Math.sin(t+i)*dt*2.2;pos[k+1]-=(3+weatherVelocities[i]*2)*dt;}
+  if(pos[k+1]<-48){pos[k+1]=48;pos[k]=(Math.random()-.5)*150;pos[k+2]=-Math.random()*120;}
+ }
+ weatherPoints.geometry.attributes.position.needsUpdate=true;
+ weatherPoints.material.color.set(weatherMode===2?0xc9f0ff:0xd9efff);
+ weatherPoints.material.size=weatherMode===2?2.1:1.15;
+ if(weatherMode===3&&lightningClock<=0&&Math.random()<.035){lightningClock=2.5+Math.random()*3;$('#flash').style.opacity='.72';sunLight.intensity=5.5;setTimeout(()=>{$('#flash').style.opacity='0'},95);}
+}
 function animate(){
  if(!started)return;requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ updateEnvironment(dt,t);
  if(micOn&&analyser){analyser.getByteFrequencyData(micData);let sum=0;for(let v of micData)sum+=v;let vol=sum/micData.length/255;if(vol>.17)breathing=true;else if(!$('#breath').matches(':active'))breathing=false;}
- state.speed+=(boosting?115:44-state.speed)*dt*1.5;state.speed=clamp(state.speed,30,boosting?180:95);
+ state.speed+=(boosting?115:44-state.speed)*dt*1.5;state.speed=clamp(state.speed,30,(boosting?180:95)+Math.max(0,adventure.skill.wind||0)*12);
  state.yaw+=state.joyX*dt*.9;state.pitch=clamp(state.pitch-state.joyY*dt*.75,-.65,.55);
  camera.rotation.order='YXZ';camera.rotation.set(state.pitch,state.yaw, -state.joyX*.12);
  camera.position.y+=Math.sin(t*.7)*.008;
@@ -204,7 +278,9 @@ function animate(){
  world.position.z=(t*state.speed*.22)%260;
  dragon.userData.wings.forEach(({pivot,s})=>{pivot.rotation.z=s*(.25+Math.sin(t*5.2)*.62);pivot.rotation.x=Math.sin(t*5.2)*.08});
  dragon.rotation.z=-state.joyX*.08;dragon.rotation.x=state.pitch*.12;
- if(breathing&&Math.random()<.65)burst();
+ if(dragon.userData.aura){const aura=dragon.userData.aura;aura.visible=adventure.ultimate>=100;aura.rotation.y+=dt*1.3;aura.children.forEach((o,i)=>{if(i>0){const a=t*2.2+o.userData.phase;o.position.set(Math.cos(a)*1.18,Math.sin(a*1.3)*.22,Math.sin(a)*1.18)}});aura.scale.setScalar(1+Math.sin(t*5)*.045)}
+ if(dragon.userData.awakening){const aw=dragon.userData.awakening;aw.visible=awakeningTime>0;aw.rotation.y+=dt*(2.4+adventure.awakeningRank*.5);aw.rotation.z=Math.sin(t*3)*.12;aw.children.forEach((o,i)=>{if(i>=3){const a=t*2.8+o.userData.phase,r=1.55+Math.sin(t*4+o.userData.phase)*.12;o.position.set(Math.cos(a)*r,Math.sin(a*1.4)*.35,Math.sin(a)*r)}});aw.scale.setScalar(1+Math.sin(t*8)*.07)}
+ if(breathing&&Math.random()<.16)burst();
  for(let i=breathParticles.length-1;i>=0;i--){let p=breathParticles[i];p.position.addScaledVector(p.userData.v,dt);p.userData.life-=dt;p.scale.multiplyScalar(1+dt*1.5);p.material.opacity=Math.max(0,p.userData.life);if(p.userData.life<=0){scene.remove(p);p.geometry.dispose();p.material.dispose();breathParticles.splice(i,1)}}
  $('#speed').textContent=Math.round(state.speed)+' km/h';$('#alt').textContent=Math.round(120+camera.position.y*10)+' m';$('#mode').textContent=boosting?'BOOST':'CRUISE';
  renderer.render(scene,camera);
@@ -225,5 +301,69 @@ const el=$('#game');el.addEventListener('pointerdown',e=>{if(e.target.closest('.
 el.addEventListener('pointermove',e=>{if(!state.drag)return;let dx=e.clientX-state.lastX,dy=e.clientY-state.lastY;state.lastX=e.clientX;state.lastY=e.clientY;state.yaw-=dx*.003;state.pitch=clamp(state.pitch-dy*.0025,-.65,.55)});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>state.drag=false));
 addEventListener('resize',()=>{if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+
+// ===== BEYOND DRAGON FLIGHT : Adventure systems (reconstructed edition) =====
+const SAVE_KEY='beyond_dragon_flight_v3';
+const adventure={level:1,xp:0,coins:0,kills:0,regions:[],rareCrystal:0,ancientScale:0,dungeonWins:0,weapon:0,armor:0,attack:1,maxHp:100,hp:100,skill:{fire:0,guard:0,wind:0},companion:0,companionLevel:1,boss:null,dungeon:false,spawnClock:0,regionIndex:0,ultimate:100,awakeningRank:0,startedAt:0};
+const regionData=[
+ {name:'翠緑の高原',color:0x7fc9a1,fog:0x9ebbc9,desc:'風が吹き抜ける緑の大地'},
+ {name:'白銀の氷雪山脈',color:0xccecff,fog:0xb7d5e8,desc:'凍てつく白銀の山々'},
+ {name:'雷鳴の峡谷',color:0x7189c9,fog:0x667caa,desc:'稲妻が走る深い峡谷'},
+ {name:'紅蓮の火山地帯',color:0xd77b58,fog:0x9c6456,desc:'溶岩が輝く灼熱の地'}
+];
+let foes=[],foeProjectiles=[],gameLoop=false,menuOpen=false,companionMesh=null,activeBoss=null,worldDistance=0,lastRegion=-1,autoSaveClock=0;
+let awakeningTime=0,awakeningCooldown=0;
+function saveAdventure(silent=false){try{localStorage.setItem(SAVE_KEY,JSON.stringify({...adventure,regions:adventure.regions}));if(!silent)toast('冒険データを保存した！')}catch(e){if(!silent)toast('保存できませんでした')}}
+function loadAdventure(){try{let d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d)return false;Object.assign(adventure,d);adventure.regions=d.regions||[];adventure.awakeningRank=Number(d.awakeningRank)||0;updateAdventureHUD();return true}catch(e){return false}}
+function updateAdventureHUD(){const el=id=>document.getElementById(id);el('level').textContent=adventure.level;el('exp').textContent=adventure.xp+'/'+(adventure.level*100);el('kills').textContent=adventure.kills;el('regionName').textContent=regionData[adventure.regionIndex].name;const hpPct=clamp(adventure.hp/adventure.maxHp*100,0,100),ultPct=clamp(adventure.ultimate,0,100);el('hpText').textContent=Math.ceil(adventure.hp)+' / '+adventure.maxHp;el('hpFill').style.width=hpPct+'%';el('ultText').textContent=Math.floor(ultPct)+'%';el('ultFill').style.width=ultPct+'%';el('ultHint').textContent=ultPct>=100?'✨ 必殺技 READY！ 発動せよ！':'ゲージを溜めて必殺技！';}
+function makeFoe(boss=false,dungeon=false){if(!scene)return;const g=new THREE.Group(),scale=boss?3.2:1.1;const palette=dungeon?0x8f55cf:(boss?0xc44c62:[0x9b583b,0x547d9d,0x647b57][Math.floor(Math.random()*3)]);const skin=mat(palette,.42,.15),dark=mat(0x24202c,.45),eye=new THREE.MeshBasicMaterial({color:dungeon?0xdcaaff:0xffd27b});
+ mesh(new THREE.SphereGeometry(.72*scale,18,14),skin,g,[0,0,0]);mesh(new THREE.SphereGeometry(.4*scale,16,12),skin,g,[0,.12*scale,-.72*scale]);mesh(new THREE.ConeGeometry(.2*scale,.8*scale,8),skin,g,[0,.12*scale,-1.12*scale],[Math.PI/2,0,0]);
+ for(let side of [-1,1]){mesh(new THREE.SphereGeometry(.085*scale,10,8),eye,g,[side*.28*scale,.22*scale,-.94*scale]);mesh(new THREE.ConeGeometry(.11*scale,.75*scale,8),dark,g,[side*.48*scale,.62*scale,-.15*scale],[0,0,side*-.65]);let wing=mesh(new THREE.ConeGeometry(.7*scale,1.8*scale,3),dark,g,[side*.85*scale,.1*scale,.15*scale],[0,0,side*-.8]);wing.userData.wing=true;}
+ g.position.set((Math.random()-.5)*32,(Math.random()-.5)*12,-190-Math.random()*90);scene.add(g);const max=(dungeon?1450:boss?650:70+adventure.level*18);const f={group:g,hp:max,max, boss,dungeon,speed:boss?13:20+Math.random()*12,phase:Math.random()*6};foes.push(f);if(boss||dungeon){activeBoss=f;adventure.boss=f;document.getElementById('bossBar').style.display='block';document.getElementById('bossName').textContent=dungeon?'深淵の守護竜':'天空の覇竜';updateBossBar(f);toast(dungeon?'WARNING：深淵の守護竜が目覚めた！':'WARNING：強大な竜が現れた！')}return f;}
+function updateBossBar(f){document.getElementById('bossFill').style.width=Math.max(0,f.hp/f.max*100)+'%'}
+function damageFoe(f,amount){if(!foes.includes(f))return;const power=(1+Math.max(0,adventure.attack-1)*.12+Math.max(0,adventure.skill.fire||0)*.18)*(awakeningTime>0?1.5+adventure.awakeningRank*.15:1);f.hp-=Math.round(amount*power);if(f.boss||f.dungeon)updateBossBar(f);if(f.hp<=0)defeatEnemy(f)}
+function defeatEnemy(f){let i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);scene.remove(f.group);f.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()});adventure.kills++;adventure.xp+=f.dungeon?220:f.boss?140:25;adventure.coins+=f.dungeon?180:f.boss?90:12;if(f.dungeon){adventure.rareCrystal+=3;adventure.ancientScale+=3;adventure.dungeonWins++;toast('深淵の守護竜を撃破！ 星晶片×3・古竜の鱗×3');adventure.dungeon=false}else if(f.boss){adventure.rareCrystal++;adventure.ancientScale++;toast('覇竜撃破！ レア素材を獲得！')}else toast('討伐成功！ EXP +25');if(activeBoss===f){activeBoss=null;adventure.boss=null;document.getElementById('bossBar').style.display='none'}while(adventure.xp>=adventure.level*100){adventure.xp-=adventure.level*100;adventure.level++;adventure.maxHp+=8;adventure.hp=Math.min(adventure.maxHp,adventure.hp+30);toast('LEVEL UP！ Lv.'+adventure.level)}updateAdventureHUD();saveAdventure()}
+function fireUltimate(){if(!started||adventure.ultimate<100){toast('必殺ゲージがまだ足りない！');return}adventure.ultimate=0;const c=configs[selected];const color=c.glow;for(let i=0;i<90;i++){let m=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.3,8,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95}));m.position.set((Math.random()-.5)*5,(Math.random()-.5)*3,-3);m.userData.v=new THREE.Vector3((Math.random()-.5)*16,(Math.random()-.5)*12,-(30+Math.random()*25));m.userData.life=1.6;scene.add(m);breathParticles.push(m)}foes.slice().forEach(f=>damageFoe(f,f.dungeon?240:f.boss?170:100));$('#flash').style.opacity='.9';setTimeout(()=>$('#flash').style.opacity='0',220);toast('属性解放・ドラゴンバースト！！')}
+function createCompanion(){if(companionMesh&&camera)camera.remove(companionMesh);companionMesh=new THREE.Group();const colors=[0xff6a32,0x52cfff,0xa7edff];const m=mat(colors[adventure.companion%3],.4,.15);mesh(new THREE.SphereGeometry(.22,14,10),m,companionMesh,[0,0,0]);mesh(new THREE.ConeGeometry(.12,.5,8),m,companionMesh,[0,.02,-.38],[Math.PI/2,0,0]);for(let s of [-1,1]){mesh(new THREE.ConeGeometry(.24,.8,3),m,companionMesh,[s*.34,.05,.08],[0,0,s*-.8])}camera.add(companionMesh)}
+function startAdventureSystems(){if(gameLoop)return;gameLoop=true;createCompanion();let prev=performance.now();function tick(now){if(!gameLoop)return;requestAnimationFrame(tick);if(!started||!scene)return;let dt=Math.min((now-prev)/1000,.05);prev=now;worldDistance+=state.speed*dt*.22;adventure.spawnClock+=dt;adventure.ultimate=Math.min(100,adventure.ultimate+dt*3.2);awakeningTime=Math.max(0,awakeningTime-dt);awakeningCooldown=Math.max(0,awakeningCooldown-dt);autoSaveClock+=dt;if(autoSaveClock>=30){autoSaveClock=0;saveAdventure(true)}if(companionMesh){companionMesh.position.set(1.25+Math.sin(now*.0018)*.22,-.95+Math.sin(now*.003)*.12,-2.4);companionMesh.rotation.z=Math.sin(now*.004)*.12}
+ if(adventure.spawnClock>5.5&&foes.filter(f=>!f.boss&&!f.dungeon).length<3&&!adventure.dungeon){makeFoe();adventure.spawnClock=0}
+ if(adventure.kills>=5&&!activeBoss&&!adventure.dungeon){makeFoe(true);adventure.kills=0}
+ const region=Math.min(3,Math.floor(worldDistance/950));if(region!==lastRegion){lastRegion=region;adventure.regionIndex=region;scene.background=new THREE.Color(regionData[region].fog);scene.fog.color.set(regionData[region].fog);if(!adventure.regions.includes(region)){adventure.regions.push(region);adventure.xp+=60;adventure.coins+=35;toast('新エリア発見：'+regionData[region].name+'！ EXP +60');saveAdventure()}updateAdventureHUD()}
+ foes.slice().forEach(f=>{f.group.position.z+=f.speed*dt;f.group.position.x+=Math.sin(now*.001+f.phase)*dt*2;f.group.rotation.z=Math.sin(now*.002+f.phase)*.08;if(f.group.position.z>8){if(f.boss||f.dungeon){const incoming=12*(1-Math.min(3,Math.max(0,adventure.skill.guard||0))*.12);adventure.hp-=incoming;toast('敵の竜が接近！ HP '+Math.max(0,Math.ceil(adventure.hp)));}else{scene.remove(f.group);foes.splice(foes.indexOf(f),1)}}});
+ // breath particle collision and impact damage
+ for(let i=breathParticles.length-1;i>=0;i--){let p=breathParticles[i];for(let f of foes){if(p.position.distanceTo(f.group.position)<(f.boss||f.dungeon?5:2.2)){damageFoe(f,selected===1?10:8);p.userData.life=0;break}}}
+ if(adventure.hp<=0){adventure.hp=adventure.maxHp;foes.forEach(f=>scene.remove(f.group));foes=[];activeBoss=null;document.getElementById('bossBar').style.display='none';toast('竜が体勢を立て直した！');}
+ if(adventure.hp<adventure.maxHp)adventure.hp=Math.min(adventure.maxHp,adventure.hp+dt*.45);
+ if(companionMesh&&foes.length&&Math.random()<dt*.8){let f=foes[0];damageFoe(f,5+adventure.companionLevel*2)}
+ updateAdventureHUD();}
+ requestAnimationFrame(tick)}
+function openMenu(){menuOpen=true;$('#menuPanel').style.display='grid';$('#menuStats').innerHTML=`Lv.${adventure.level} / EXP ${adventure.xp}<br>コイン：${adventure.coins}　HP：${Math.round(adventure.hp)}/${adventure.maxHp}<br>討伐数：${adventure.kills}　星晶片：${adventure.rareCrystal}　古竜の鱗：${adventure.ancientScale}<br>攻撃力：${adventure.attack}　火力 Lv.${adventure.skill.fire} / 守護 Lv.${adventure.skill.guard} / 疾風 Lv.${adventure.skill.wind}<br>発見エリア：${adventure.regions.length}/4　深淵討伐：${adventure.dungeonWins}<br>属性覚醒：Rank ${adventure.awakeningRank||0}　${awakeningTime>0?'発動中 '+Math.ceil(awakeningTime)+'秒':awakeningCooldown>0?'再使用 '+Math.ceil(awakeningCooldown)+'秒':'待機中'}`;}
+function msg(t){$('#menuMessage').textContent=t}
+$('#ultimate').addEventListener('pointerdown',e=>{e.preventDefault();fireUltimate()});
+$('#menuPanel').addEventListener('click',e=>{if(e.target.id==='menuPanel')return});
+$('#resumeBtn').addEventListener('click',()=>{$('#menuPanel').style.display='none';menuOpen=false});
+$('#saveBtn').addEventListener('click',saveAdventure);
+$('#upgradeBtn').addEventListener('click',()=>{let cost=60+adventure.level*20;if(adventure.coins<cost){msg('コインが足りない！ 必要：'+cost);return}adventure.coins-=cost;adventure.attack++;adventure.maxHp+=12;adventure.hp=adventure.maxHp;msg('竜の力が上昇！ 攻撃 '+adventure.attack+' / 最大HP '+adventure.maxHp);saveAdventure()});
+$('#evolveBtn').addEventListener('click',()=>{if(adventure.level<5){msg('進化にはLv.5が必要！ 現在 Lv.'+adventure.level);return}if(adventure.coins<180){msg('進化には180コイン必要！');return}adventure.coins-=180;adventure.attack+=3;makeDragon();msg('竜が覚醒進化！ 翼とオーラが強化された！');saveAdventure()});
+$('#skillBtn').addEventListener('click',()=>{let keys=['fire','guard','wind'],names=['火力','守護','疾風'];let k=keys.find(x=>adventure.skill[x]<3);if(!k){msg('全スキル習得済み！');return}if(adventure.coins<45){msg('スキル習得には45コイン必要！');return}adventure.coins-=45;adventure.skill[k]++;msg(names[keys.indexOf(k)]+'スキル Lv.'+adventure.skill[k]+' を習得！ '+(k==='fire'?'攻撃ダメージ +18%（レベルごと）':k==='guard'?'強敵の接触ダメージ -12%（レベルごと）':'ブースト最高速度 +12 km/h（レベルごと）'));saveAdventure()});
+$('#awakeningBtn').addEventListener('click',()=>{
+ const rank=adventure.awakeningRank||0;
+ if(rank===0){if(adventure.level<8){msg('属性覚醒の解放にはLv.8が必要！ 現在 Lv.'+adventure.level);return}if(adventure.coins<250){msg('覚醒解放には250コイン必要！');return}adventure.coins-=250;adventure.awakeningRank=1;msg('属性覚醒を解放！ もう一度押すと20秒間発動！');saveAdventure();return}
+ if(awakeningTime>0){msg('覚醒発動中！ 残り '+Math.ceil(awakeningTime)+' 秒');return}
+ if(awakeningCooldown>0){msg('覚醒の再使用まで '+Math.ceil(awakeningCooldown)+' 秒');return}
+ awakeningTime=20;awakeningCooldown=55;const names=['紅蓮覚醒','蒼雷覚醒','絶対零度覚醒'];const c=configs[selected];
+ for(let i=0;i<64;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.07+Math.random()*.14,7,6),new THREE.MeshBasicMaterial({color:i%2?c.glow:c.accent,transparent:true,opacity:.9}));m.position.set((Math.random()-.5)*4,-.5+(Math.random()-.5)*2,-1.5);m.userData.v=new THREE.Vector3((Math.random()-.5)*5,Math.random()*5-1,(Math.random()-.5)*4);m.userData.life=1.1;scene.add(m);breathParticles.push(m)}
+ toast(names[selected]+'！！ 属性覚醒！！');saveAdventure(true);
+});
+$('#companionBtn').addEventListener('click',()=>{adventure.companion=(adventure.companion+1)%3;adventure.companionLevel++;createCompanion();msg(['炎の相棒ドラゴン','雷の相棒ドラゴン','氷の相棒ドラゴン'][adventure.companion]+'が同行！ 相棒Lv.'+adventure.companionLevel);saveAdventure()});
+$('#dungeonBtn').addEventListener('click',()=>{if(adventure.regions.length<3){msg('ANCIENT RIFTは3つのエリアを発見すると解放！');return}if(activeBoss){msg('強敵との戦闘中は挑戦できない！');return}adventure.dungeon=true;$('#menuPanel').style.display='none';menuOpen=false;makeFoe(false,true)});
+$('#craftBtn').addEventListener('click',()=>{if(adventure.rareCrystal>=2&&adventure.ancientScale>=1&&adventure.weapon<3){adventure.rareCrystal-=2;adventure.ancientScale--;adventure.weapon++;adventure.attack+=14;msg('星喰いの牙を強化！ 攻撃力 +14（Lv.'+adventure.weapon+'）')}else if(adventure.rareCrystal>=1&&adventure.ancientScale>=2&&adventure.armor<3){adventure.rareCrystal--;adventure.ancientScale-=2;adventure.armor++;adventure.maxHp+=18;adventure.hp=adventure.maxHp;msg('古竜の守護鎧を強化！ 最大HP +18（Lv.'+adventure.armor+'）')}else msg('素材不足！ 星喰いの牙：星晶片2・古竜の鱗1 / 守護鎧：星晶片1・古竜の鱗2');saveAdventure()});
+$('#loadSave').addEventListener('click',()=>{toast(loadAdventure()?'冒険データを読み込んだ！':'セーブデータがありません')});
+$('#showGuide').addEventListener('click',()=>alert('左スティック：旋回・上昇下降\n画面スワイプ：視点操作\nBOOST：長押し加速\nBREATH：属性ブレス\nULTIMATE：必殺技（ゲージ100%）\n右上/メニュー：強化・進化・スキル・相棒・隠しダンジョン\n火力：攻撃力UP / 守護：強敵ダメージ軽減 / 疾風：ブースト速度UP\n属性覚醒：Lv.8・250コインで解放、メニューから20秒発動（再使用55秒）\n天候と昼夜は時間経過で自動変化します'));
+// Quick menu gesture: tap the BEYOND title area
+$('.brand').style.pointerEvents='auto';$('.brand').addEventListener('click',openMenu);
+window.addEventListener('beforeunload',saveAdventure);
+updateAdventureHUD();loadAdventure();
+
 </script>
 </body></html>
