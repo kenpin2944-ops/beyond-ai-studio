@@ -1,51 +1,665 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#f7f7f2"><title>BEYOND RIDER</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f2">
+<title>BEYOND RIDER</title>
 <style>
-:root{--ink:#111;--paper:#f7f7f2;--accent:#ffd43b;--muted:#777}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--paper);font-family:ui-rounded,system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;color:var(--ink);touch-action:none}#game{position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(#fff 0%,#f7f7f2 72%,#eee 100%)}canvas{display:block;width:100%;height:100%}#hud{position:absolute;inset:env(safe-area-inset-top) 0 auto 0;padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}.stat{font-weight:900;letter-spacing:.04em;text-shadow:0 2px 0 #fff}.stat small{display:block;color:#777;font-size:10px;letter-spacing:.18em}.big{font-size:clamp(22px,5vw,34px);font-variant-numeric:tabular-nums}.right{text-align:right}#topbar{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);font-size:11px;font-weight:1000;letter-spacing:.28em;white-space:nowrap;opacity:.55}#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(247,247,242,.68);backdrop-filter:blur(5px)}.panel{width:min(440px,100%);padding:28px 24px 24px;border:3px solid #111;background:#fff;box-shadow:9px 9px 0 #111;text-align:center}.eyebrow{font-size:10px;letter-spacing:.3em;font-weight:1000;color:#888}.logo{font-size:clamp(38px,10vw,62px);line-height:.95;font-weight:1000;letter-spacing:-.08em;margin:10px 0}.logo span{color:#d5a900}.subtitle{font-size:13px;font-weight:800;margin:12px 0 22px}.rule{display:flex;justify-content:center;gap:18px;font-size:11px;font-weight:800;color:#555;margin:16px 0 22px}.rule b{color:#111}.btn{appearance:none;border:3px solid #111;background:#111;color:#fff;font-size:16px;font-weight:1000;letter-spacing:.08em;padding:15px 24px;width:100%;box-shadow:5px 5px 0 var(--accent);cursor:pointer}.btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--accent)}.subbtn{margin-top:14px;border:0;background:transparent;font-size:11px;font-weight:900;color:#666}.hint{font-size:10px;color:#888;margin-top:16px;line-height:1.6}#toast{position:absolute;left:50%;top:25%;transform:translate(-50%,-50%);font-size:clamp(22px,6vw,38px);font-weight:1000;letter-spacing:.05em;text-shadow:3px 3px 0 var(--accent);opacity:0;pointer-events:none;white-space:nowrap}#jumpTip{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 16px);left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.15em;font-weight:900;color:#777;pointer-events:none;white-space:nowrap}#pause{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 58px);border:2px solid #111;background:#fff;width:38px;height:38px;border-radius:50%;font-weight:1000;pointer-events:auto;display:none}#progress{position:absolute;bottom:0;left:0;height:4px;background:var(--accent);width:0;pointer-events:none}
-</style></head><body><div id="game"><canvas id="c"></canvas><div id="topbar">B E Y O N D&nbsp; / &nbsp;R I D E R</div><div id="hud"><div class="stat"><small>DISTANCE</small><div class="big" id="distance">0m</div></div><div class="stat right"><small>COINS　 SCORE</small><div class="big"><span id="coins">0</span>　<span id="score">0</span></div></div></div><button id="pause">Ⅱ</button><div id="toast"></div><div id="jumpTip">TAP / HOLD TO JUMP　 •　 AIR TRICK = BONUS</div><div id="progress"></div><div id="overlay"><div class="panel"><div class="eyebrow">ONE BUTTON ENDLESS BIKE ACTION</div><div class="logo">BEYOND<br><span>RIDER</span></div><div class="subtitle">跳べ。回れ。限界を超えろ。</div><div class="rule"><span>● <b>TAP</b> ジャンプ</span><span>● <b>HOLD</b> 高く跳ぶ</span><span>● <b>空中</b> トリック</span></div><button class="btn" id="start">RIDE START</button><div class="hint">画面のどこをタップしても操作できるよ<br>障害物を避けて、コインを集めよう！</div></div></div></div>
+:root{--ink:#111;--paper:#f7f7f2;--yellow:#ffd43b}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--paper);font-family:system-ui,-apple-system,sans-serif;color:var(--ink);touch-action:none}
+#game{position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(#fff,#f2f2eb)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;top:env(safe-area-inset-top);left:0;right:0;padding:13px 17px;display:flex;justify-content:space-between;pointer-events:none}
+.stat{font-weight:1000;text-shadow:0 2px #fff}
+.stat small{display:block;font-size:10px;color:#777;letter-spacing:.17em}
+.big{font-size:clamp(22px,5vw,34px);font-variant-numeric:tabular-nums}
+.right{text-align:right}
+#brand{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:1000;letter-spacing:.25em;opacity:.4;white-space:nowrap}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:#f7f7f2bb;backdrop-filter:blur(6px)}
+.panel{width:min(440px,100%);padding:27px 23px 23px;background:white;border:3px solid #111;box-shadow:8px 8px 0 #111;text-align:center}
+.eyebrow{font-size:10px;letter-spacing:.25em;font-weight:1000;color:#888}
+.logo{font-size:clamp(40px,10vw,62px);line-height:.95;font-weight:1000;letter-spacing:-.08em;margin:12px 0}
+.logo span{color:#d5a900}
+.subtitle{font-size:13px;font-weight:900;margin:13px 0 22px}
+.rule{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:11px;font-weight:900;color:#555;margin:15px 0 22px}
+.btn{width:100%;padding:15px;border:3px solid #111;background:#111;color:white;font-size:16px;font-weight:1000;letter-spacing:.1em;box-shadow:5px 5px 0 var(--yellow)}
+.btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--yellow)}
+.hint{font-size:10px;color:#888;margin-top:16px;line-height:1.7}
+#toast{position:absolute;top:29%;left:50%;transform:translate(-50%,-50%);font-size:clamp(23px,6vw,38px);font-weight:1000;text-shadow:3px 3px 0 var(--yellow);opacity:0;pointer-events:none;white-space:nowrap}
+#tip{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 17px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:1000;letter-spacing:.12em;color:#777;white-space:nowrap;pointer-events:none}
+#pause{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 58px);width:39px;height:39px;border:2px solid #111;border-radius:50%;background:white;font-weight:1000;display:none}
+#progress{position:absolute;bottom:0;left:0;height:4px;background:var(--yellow);width:0}
+#charge{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 43px);left:50%;transform:translateX(-50%);width:min(180px,45vw);height:5px;background:#ddd;border-radius:10px;overflow:hidden;opacity:0}
+#chargeFill{height:100%;width:0;background:var(--yellow)}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="c"></canvas>
+<div id="brand">B E Y O N D　 /　 R I D E R</div>
+<div id="hud">
+ <div class="stat"><small>DISTANCE</small><div class="big" id="distance">0m</div></div>
+ <div class="stat right"><small>COINS　 SCORE</small><div class="big"><span id="coins">0</span>　<span id="score">0</span></div></div>
+</div>
+<button id="pause">Ⅱ</button>
+<div id="toast"></div>
+<div id="tip">TAP / HOLD TO JUMP　 •　 AIR TAP = TRICK</div>
+<div id="charge"><div id="chargeFill"></div></div>
+<div id="progress"></div>
+<div id="overlay">
+ <div class="panel">
+  <div class="eyebrow">ONE BUTTON ENDLESS BIKE ACTION</div>
+  <div class="logo">BEYOND<br><span>RIDER</span></div>
+  <div class="subtitle">跳べ。回れ。限界を超えろ。</div>
+  <div class="rule"><span>● TAP ジャンプ</span><span>● HOLD 高く跳ぶ</span><span>● 空中タップ トリック</span></div>
+  <button class="btn" id="start">RIDE START</button>
+  <div class="hint">画面を押してジャンプ！<br>空中でもう一度タップするとトリック！</div>
+ </div>
+</div>
+</div>
+
 <script>
-(()=>{'use strict';const canvas=document.getElementById('c'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);let W=0,H=0,D=1,ground=0,player,obstacles=[],coins=[],particles=[],speed=5,distance=0,score=0,coinCount=0,best=+(localStorage.brBest||0),state='ready',last=0,spawn=0,coinSpawn=0,hold=0,pointer=false,toastTimer=0,shake=0,world=0,combo=0,comboTimer=0,airTurns=0,runTime=0;
-function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);ground=H*.79;if(player&&!player.grounded)player.y=Math.min(player.y,ground-25)}addEventListener('resize',resize);resize();
-function reset(){player={x:Math.max(72,W*.19),y:ground-18,vy:0,angle:0,grounded:true,hold:0,turns:0};obstacles=[];coins=[];particles=[];speed=5;distance=0;score=0;coinCount=0;spawn=45;coinSpawn=30;world=0;combo=0;comboTimer=0;airTurns=0;runTime=0;shake=0;updateHud()}
-function start(){reset();state='run';$('overlay').style.display='none';$('pause').style.display='block';$('jumpTip').style.display='block';last=performance.now();requestAnimationFrame(loop)}function end(){state='over';$('pause').style.display='none';$('jumpTip').style.display='none';best=Math.max(best,score);localStorage.brBest=best;showPanel('RIDE OVER','SCORE '+score.toLocaleString(),`BEST ${best.toLocaleString()}　 /　 DISTANCE ${Math.floor(distance)}m`,'RETRY')}
-function showPanel(title,sub,extra,button){$('overlay').style.display='flex';$('overlay').innerHTML=`<div class="panel"><div class="eyebrow">BEYOND RIDER</div><div class="logo" style="font-size:42px">${title}</div><div class="subtitle">${sub}</div><div class="rule"><span>${extra}</span></div><button class="btn" id="again">${button}</button><div class="hint">タップで再スタート</div></div>`;$('again').onclick=start}
-function updateHud(){$('distance').textContent=Math.floor(distance)+'m';$('coins').textContent=coinCount;$('score').textContent=score.toLocaleString();$('progress').style.width=(distance%1000)/10+'%'}
-function jump(){if(state!=='run')return;if(player.grounded){player.vy=-Math.min(13.5,10.5+hold*.055);player.grounded=false;player.hold=0;player.turns=0;burst(player.x,player.y+8,5,'#111');sound(420,.045)}else if(!player.grounded&&player.turns<1){player.vy-=2.2;player.turns++;toast('TRICK!');sound(680,.06)}}
-function burst(x,y,n,color){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*5,vy:(Math.random()-.8)*5,life:25+Math.random()*15,color,r:1+Math.random()*3})}
-function sound(f,d=.06){try{let a=window.audio||(window.audio=new(window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.035,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
-function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;toastTimer=55}
-function addObstacle(){let type=Math.random()<.68?'block':'gap',w=type==='block'?24+Math.random()*22:55+Math.random()*28,h=type==='block'?30+Math.random()*32:0;obstacles.push({x:W+40,w,h,type,passed:false})}
-function addCoins(){let count=4+Math.floor(Math.random()*4),baseY=ground-90-Math.random()*65;for(let i=0;i<count;i++)coins.push({x:W+30+i*30,y:baseY-Math.sin(i/(count-1)*Math.PI)*25,r:8,taken:false})}
-function loop(now){if(state!=='run')return;let dt=Math.min((now-last)/16.67,2);last=now;update(dt);draw();requestAnimationFrame(loop)}
-function update(dt){runTime+=dt;world+=speed*dt;distance+=speed*dt*.075;speed=Math.min(12.5,5+distance*.006);score=Math.floor(distance*2)+coinCount*50;hold=Math.min(36,hold+dt);if(comboTimer>0)comboTimer-=dt;else combo=0;if(spawn--<=0){addObstacle();spawn=Math.max(43,105-speed*4)+Math.random()*38}if(coinSpawn--<=0){addCoins();coinSpawn=150+Math.random()*100}
-if(!player.grounded){player.vy+=.58*dt;player.y+=player.vy*dt;player.angle+=.105*dt;if(player.y>=ground-18){player.y=ground-18;player.vy=0;player.grounded=true;if(player.turns){let bonus=player.turns*100;score+=bonus;combo++;comboTimer=100;toast('+'+bonus+' TRICK');burst(player.x,ground-8,12,'#ffd43b');sound(760,.09)}player.angle=0}}else player.angle=0;
-for(let o of obstacles){o.x-=speed*dt;if(o.type==='block'&&!o.passed&&o.x<player.x+16&&o.x+o.w>player.x-15){if(player.y+8>ground-o.h-2)end();else{o.passed=true;score+=25;combo++;comboTimer=85}}if(o.type==='gap'&&!o.passed&&o.x<player.x+10&&o.x+o.w>player.x-10){if(player.y>ground-38)end();else{o.passed=true;score+=40;toast('NICE!')}}}obstacles=obstacles.filter(o=>o.x>-100);
-for(let c of coins){c.x-=speed*dt;if(!c.taken&&Math.hypot(c.x-player.x,c.y-(player.y-5))<25){c.taken=true;coinCount++;score+=50;combo++;comboTimer=90;burst(c.x,c.y,7,'#e0ad00');sound(880,.035)}}coins=coins.filter(c=>c.x>-30&&!c.taken);
-for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.12*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').style.opacity=0}if(shake>0)shake*=.85;updateHud()}
-function draw(){ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);ctx.clearRect(-20,-20,W+40,H+40);let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#fff');sky.addColorStop(1,'#f0f0e9');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-// graphic sun and speed streaks
-ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.arc(W*.82,H*.18,25,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.12;ctx.strokeStyle='#111';ctx.lineWidth=2;for(let i=0;i<9;i++){let x=(i*137-world*.7)%(W+100);ctx.beginPath();ctx.moveTo(x,ground-95-(i%3)*42);ctx.lineTo(x+35,ground-95-(i%3)*42);ctx.stroke()}ctx.globalAlpha=1;
-// distant city silhouettes
-ctx.fillStyle='#e5e5df';for(let i=0;i<12;i++){let x=(i*105-world*.28)%(W+110)-20,h=35+(i*37%65);ctx.fillRect(x,ground-h-3,55,h)}
-// ground
-ctx.fillStyle='#111';ctx.fillRect(0,ground,W,H-ground);ctx.fillStyle='#ffd43b';for(let x=-(world%75);x<W;x+=75)ctx.fillRect(x,ground+17,36,4);ctx.fillStyle='#555';ctx.fillRect(0,ground-3,W,3);
-// obstacles
-for(let o of obstacles){if(o.type==='block'){ctx.fillStyle='#111';ctx.fillRect(o.x,ground-o.h,o.w,o.h);ctx.fillStyle='#ffd43b';ctx.fillRect(o.x,ground-o.h,o.w,5);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(o.x+5,ground-o.h+10);ctx.lineTo(o.x+o.w-5,ground-8);ctx.stroke()}else{ctx.fillStyle='#f7f7f2';ctx.fillRect(o.x,ground-2,o.w,5);ctx.strokeStyle='#111';ctx.lineWidth=3;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(o.x,ground+2);ctx.lineTo(o.x+o.w,ground+2);ctx.stroke();ctx.setLineDash([])}}
-// coins
-for(let c of coins){ctx.fillStyle='#ffd43b';ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y,8,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.fillRect(c.x-1,c.y-4,2,8)}
-// stick cyclist
-if(player){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);drawBike(ctx);ctx.restore()}
-for(let p of particles){ctx.globalAlpha=Math.max(0,p.life/35);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
-// distance tick marker
-ctx.fillStyle='#111';ctx.font='900 10px system-ui';ctx.fillText('SPEED '+Math.floor(speed*10),16,H-18);if(combo>1){ctx.fillStyle='#d5a900';ctx.font='1000 15px system-ui';ctx.fillText('COMBO x'+combo,16, H*.28)}ctx.restore()}
-function drawBike(c){c.strokeStyle='#111';c.fillStyle='#111';c.lineWidth=3;c.lineCap='round';let spin=runTime*.22;for(let x of [-17,17]){c.beginPath();c.arc(x,0,12,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(x,0);c.lineTo(x+Math.cos(spin)*10,Math.sin(spin)*10);c.stroke()}c.beginPath();c.moveTo(-17,0);c.lineTo(-4,-13);c.lineTo(17,0);c.lineTo(2,0);c.lineTo(-17,0);c.moveTo(-4,-13);c.lineTo(0,-23);c.lineTo(8,-23);c.moveTo(17,0);c.lineTo(12,-14);c.stroke();
-// rider torso and limbs
-c.lineWidth=4;c.beginPath();c.moveTo(-3,-25);c.lineTo(3,-39);c.lineTo(12,-35);c.moveTo(3,-39);c.lineTo(-7,-34);c.lineTo(-10,-22);c.moveTo(3,-39);c.lineTo(12,-48);c.moveTo(12,-48);c.lineTo(19,-46);c.stroke();c.fillStyle='#111';c.beginPath();c.arc(14,-56,6,0,Math.PI*2);c.fill();c.strokeStyle='#ffd43b';c.lineWidth=2;c.beginPath();c.arc(14,-56,7.5,Math.PI,Math.PI*2);c.stroke();c.lineWidth=4;c.beginPath();c.moveTo(-3,-25);c.lineTo(-12,-12);c.lineTo(-17,0);c.moveTo(-3,-25);c.lineTo(7,-12);c.lineTo(17,0);c.stroke()}
-function pressStart(e){if(state==='run'){pointer=true;hold=0;e.preventDefault()}}function release(e){if(pointer&&state==='run'){pointer=false;jump()}else if(state==='ready')start();e&&e.preventDefault()}
-canvas.addEventListener('pointerdown',pressStart);window.addEventListener('pointerup',release);$('start').onclick=start;$('pause').onclick=()=>{if(state==='run'){state='pause';$('pause').style.display='none';showPanel('PAUSED','ひと休み！','READY WHEN YOU ARE','CONTINUE');$('again').onclick=()=>{state='run';$('overlay').style.display='none';$('pause').style.display='block';last=performance.now();requestAnimationFrame(loop)}}};
-// initial preview
-reset();draw();
+(()=>{
+'use strict';
+
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d',{alpha:false});
+const $=id=>document.getElementById(id);
+
+let W=0,H=0,D=1,ground=0;
+let state='ready';
+let last=0,accumulator=0;
+const STEP=1/120;
+
+let player;
+let obstacles=[],coins=[],particles=[];
+let speed=310,distance=0,score=0,coinCount=0;
+let world=0,runTime=0,spawnTimer=0,coinTimer=0;
+let combo=0,comboTimer=0,toastTimer=0;
+let best=Number(localStorage.getItem('brBest')||0);
+let shake=0;
+let pointerDown=false,chargeTime=0;
+let audio=null;
+
+function resize(){
+ D=Math.min(window.devicePixelRatio||1,2);
+ W=window.innerWidth;
+ H=window.innerHeight;
+ canvas.width=Math.round(W*D);
+ canvas.height=Math.round(H*D);
+ ctx.setTransform(D,0,0,D,0,0);
+ ground=H*.79;
+ if(player&&player.grounded)player.y=ground-player.wheel;
+}
+window.addEventListener('resize',resize);
+resize();
+
+function reset(){
+ player={
+  x:Math.max(85,W*.2),
+  y:ground-13,
+  vy:0,
+  angle:0,
+  grounded:true,
+  wheel:13,
+  trickUsed:false,
+  trickCount:0,
+  squash:0,
+  pedal:0
+ };
+ obstacles=[];
+ coins=[];
+ particles=[];
+ speed=310;
+ distance=0;
+ score=0;
+ coinCount=0;
+ world=0;
+ runTime=0;
+ spawnTimer=.9;
+ coinTimer=1.8;
+ combo=0;
+ comboTimer=0;
+ toastTimer=0;
+ shake=0;
+ chargeTime=0;
+ pointerDown=false;
+ updateHud();
+}
+
+function start(){
+ reset();
+ state='run';
+ $('overlay').style.display='none';
+ $('pause').style.display='block';
+ $('tip').style.display='block';
+ $('charge').style.opacity=1;
+ last=performance.now();
+ accumulator=0;
+ requestAnimationFrame(loop);
+}
+
+function showPanel(title,sub,extra,button){
+ $('overlay').style.display='flex';
+ $('overlay').innerHTML=`
+ <div class="panel">
+  <div class="eyebrow">BEYOND RIDER</div>
+  <div class="logo" style="font-size:42px">${title}</div>
+  <div class="subtitle">${sub}</div>
+  <div class="rule">${extra}</div>
+  <button class="btn" id="again">${button}</button>
+  <div class="hint">何度でも挑戦しよう！</div>
+ </div>`;
+ $('again').onclick=start;
+}
+
+function end(){
+ if(state!=='run')return;
+ state='over';
+ pointerDown=false;
+ $('pause').style.display='none';
+ $('tip').style.display='none';
+ $('charge').style.opacity=0;
+ best=Math.max(best,score);
+ localStorage.setItem('brBest',best);
+ showPanel('RIDE OVER','SCORE '+score.toLocaleString(),
+ `BEST ${best.toLocaleString()}　/　DISTANCE ${Math.floor(distance)}m`,'RETRY');
+ sound(150,.2);
+}
+
+function updateHud(){
+ $('distance').textContent=Math.floor(distance)+'m';
+ $('coins').textContent=coinCount;
+ $('score').textContent=score.toLocaleString();
+ $('progress').style.width=(distance%1000)/10+'%';
+}
+
+function sound(freq,duration=.07){
+ try{
+  if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume();
+  const osc=audio.createOscillator();
+  const gain=audio.createGain();
+  osc.type='square';
+  osc.frequency.setValueAtTime(freq,audio.currentTime);
+  gain.gain.setValueAtTime(.035,audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  osc.connect(gain);
+  gain.connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+
+function toast(message){
+ $('toast').textContent=message;
+ $('toast').style.opacity=1;
+ toastTimer=1;
+}
+
+function burst(x,y,count,color){
+ for(let i=0;i<count;i++){
+  const a=Math.random()*Math.PI*2;
+  const v=50+Math.random()*180;
+  particles.push({
+   x,y,
+   vx:Math.cos(a)*v,
+   vy:Math.sin(a)*v,
+   life:.35+Math.random()*.4,
+   max:.75,
+   r:2+Math.random()*3,
+   color
+  });
+ }
+}
+
+function doJump(){
+ if(state!=='run')return;
+ if(player.grounded){
+  const power=Math.min(1,chargeTime/.48);
+  player.vy=-(570+power*190);
+  player.grounded=false;
+  player.trickUsed=false;
+  player.trickCount=0;
+  player.squash=0;
+  burst(player.x,player.y+10,6,'#111');
+  sound(400+power*180,.06);
+ }else if(!player.trickUsed){
+  player.trickUsed=true;
+  player.trickCount++;
+  player.vy-=95;
+  toast('TRICK!');
+  burst(player.x,player.y,9,'#ffd43b');
+  sound(700,.07);
+ }
+}
+
+function addObstacle(){
+ const gap=Math.random()<.24;
+ if(gap){
+  const w=75+Math.random()*35;
+  obstacles.push({x:W+40,w,h:0,type:'gap',passed:false});
+ }else{
+  const w=25+Math.random()*23;
+  const h=34+Math.random()*37;
+  obstacles.push({x:W+40,w,h,type:'block',passed:false});
+ }
+}
+
+function addCoins(){
+ const count=4+Math.floor(Math.random()*4);
+ const base=ground-95-Math.random()*65;
+ for(let i=0;i<count;i++){
+  coins.push({
+   x:W+25+i*31,
+   y:base-Math.sin(i/(count-1)*Math.PI)*25,
+   taken:false,
+   phase:Math.random()*6
+  });
+ }
+}
+
+function update(dt){
+ runTime+=dt;
+ world+=speed*dt;
+ distance+=speed*dt*.075;
+ speed=Math.min(690,310+distance*1.05);
+ score=Math.floor(distance*2)+coinCount*50;
+
+ if(pointerDown&&player.grounded){
+  chargeTime=Math.min(.48,chargeTime+dt);
+  $('chargeFill').style.width=(chargeTime/.48*100)+'%';
+ }
+
+ if(comboTimer>0)comboTimer-=dt;
+ else combo=0;
+
+ spawnTimer-=dt;
+ if(spawnTimer<=0){
+  addObstacle();
+  spawnTimer=Math.max(.72,1.55-speed/950)+Math.random()*.35;
+ }
+
+ coinTimer-=dt;
+ if(coinTimer<=0){
+  addCoins();
+  coinTimer=2.2+Math.random()*1.1;
+ }
+
+ // Player physics
+ if(!player.grounded){
+  player.vy+=1650*dt;
+  player.y+=player.vy*dt;
+  player.angle+=5.8*dt;
+  if(player.y>=ground-player.wheel){
+   player.y=ground-player.wheel;
+   player.vy=0;
+   player.grounded=true;
+   player.squash=.18;
+   if(player.trickCount){
+    const bonus=player.trickCount*150;
+    score+=bonus;
+    combo++;
+    comboTimer=2;
+    toast('+'+bonus+' TRICK!');
+    burst(player.x,ground-5,14,'#ffd43b');
+    sound(850,.1);
+   }
+   player.angle=0;
+  }
+ }else{
+  player.angle=0;
+  player.pedal+=dt*speed*.035;
+  player.squash=Math.max(0,player.squash-dt);
+ }
+
+ // Obstacles
+ for(const o of obstacles){
+  o.x-=speed*dt;
+  if(!o.passed&&o.x<player.x+18&&o.x+o.w>player.x-18){
+   if(o.type==='block'){
+    if(player.y+5>ground-o.h-3){
+     end();
+     return;
+    }
+    o.passed=true;
+    score+=30;
+    combo++;
+    comboTimer=2;
+   }else{
+    if(player.y>ground-39){
+     end();
+     return;
+    }
+    o.passed=true;
+    score+=50;
+    toast('NICE!');
+   }
+  }
+ }
+ obstacles=obstacles.filter(o=>o.x>-130);
+
+ // Coins
+ for(const c of coins){
+  c.x-=speed*dt;
+  c.phase+=dt*5;
+  if(!c.taken&&Math.hypot(c.x-player.x,c.y-(player.y-8))<27){
+   c.taken=true;
+   coinCount++;
+   score+=50;
+   combo++;
+   comboTimer=2.2;
+   burst(c.x,c.y,8,'#e0ad00');
+   sound(900,.04);
+  }
+ }
+ coins=coins.filter(c=>c.x>-40&&!c.taken);
+
+ // Particles
+ for(const p of particles){
+  p.x+=p.vx*dt;
+  p.y+=p.vy*dt;
+  p.vy+=450*dt;
+  p.life-=dt;
+ }
+ particles=particles.filter(p=>p.life>0);
+
+ if(toastTimer>0){
+  toastTimer-=dt;
+  $('toast').style.opacity=Math.max(0,toastTimer);
+ }
+ shake=Math.max(0,shake-dt*25);
+ updateHud();
+}
+
+function loop(now){
+ if(state!=='run')return;
+ let frame=Math.min((now-last)/1000,.05);
+ last=now;
+ accumulator+=frame;
+ while(accumulator>=STEP){
+  update(STEP);
+  accumulator-=STEP;
+  if(state!=='run')return;
+ }
+ draw();
+ requestAnimationFrame(loop);
+}
+
+function draw(){
+ ctx.save();
+ if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ ctx.clearRect(0,0,W,H);
+
+ // Sky
+ const sky=ctx.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,'#fff');
+ sky.addColorStop(1,'#efefe8');
+ ctx.fillStyle=sky;
+ ctx.fillRect(0,0,W,H);
+
+ // Sun
+ ctx.fillStyle='#ffd43b';
+ ctx.beginPath();
+ ctx.arc(W*.82,H*.18,25,0,Math.PI*2);
+ ctx.fill();
+
+ // Background speed streaks
+ ctx.globalAlpha=.13;
+ ctx.strokeStyle='#111';
+ ctx.lineWidth=2;
+ for(let i=0;i<12;i++){
+  const x=((i*139-world*.75)%(W+100)+W+100)%(W+100)-30;
+  const y=ground-90-(i%4)*39;
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(x+35+(speed-310)*.05,y);
+  ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+
+ // Distant buildings
+ ctx.fillStyle='#e2e2dc';
+ for(let i=0;i<15;i++){
+  const x=((i*105-world*.25)%(W+110)+W+110)%(W+110)-20;
+  const h=35+(i*37%70);
+  ctx.fillRect(x,ground-h-3,55,h);
+ }
+
+ // Ground
+ ctx.fillStyle='#111';
+ ctx.fillRect(0,ground,W,H-ground);
+ ctx.fillStyle='#ffd43b';
+ for(let x=-(world%75);x<W;x+=75)ctx.fillRect(x,ground+17,36,4);
+ ctx.fillStyle='#555';
+ ctx.fillRect(0,ground-3,W,3);
+
+ // Obstacles
+ for(const o of obstacles){
+  if(o.type==='block'){
+   ctx.fillStyle='#111';
+   ctx.fillRect(o.x,ground-o.h,o.w,o.h);
+   ctx.fillStyle='#ffd43b';
+   ctx.fillRect(o.x,ground-o.h,o.w,5);
+   ctx.strokeStyle='#fff';
+   ctx.lineWidth=2;
+   ctx.beginPath();
+   ctx.moveTo(o.x+5,ground-o.h+10);
+   ctx.lineTo(o.x+o.w-5,ground-8);
+   ctx.stroke();
+  }else{
+   ctx.fillStyle='#f7f7f2';
+   ctx.fillRect(o.x,ground-2,o.w,5);
+   ctx.strokeStyle='#111';
+   ctx.lineWidth=3;
+   ctx.setLineDash([6,5]);
+   ctx.beginPath();
+   ctx.moveTo(o.x,ground+2);
+   ctx.lineTo(o.x+o.w,ground+2);
+   ctx.stroke();
+   ctx.setLineDash([]);
+  }
+ }
+
+ // Coins
+ for(const c of coins){
+  const bob=Math.sin(c.phase)*3;
+  ctx.fillStyle='#ffd43b';
+  ctx.strokeStyle='#111';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.arc(c.x,c.y+bob,8,0,Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle='#111';
+  ctx.fillRect(c.x-1,c.y-4+bob,2,8);
+ }
+
+ // Bike and rider
+ if(player){
+  ctx.save();
+  ctx.translate(player.x,player.y);
+  ctx.rotate(player.angle);
+  drawBike(ctx);
+  ctx.restore();
+ }
+
+ // Particles
+ for(const p of particles){
+  ctx.globalAlpha=Math.max(0,p.life/p.max);
+  ctx.fillStyle=p.color;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+  ctx.fill();
+ }
+ ctx.globalAlpha=1;
+
+ ctx.fillStyle='#111';
+ ctx.font='900 10px system-ui';
+ ctx.fillText('SPEED '+Math.floor(speed/10),16,H-18);
+ if(combo>1){
+  ctx.fillStyle='#b28b00';
+  ctx.font='1000 16px system-ui';
+  ctx.fillText('COMBO x'+combo,16,H*.29);
+ }
+ ctx.restore();
+}
+
+function drawBike(c){
+ const pedal=Math.sin(player.pedal)*.5;
+ const bob=player.grounded?Math.sin(player.pedal*2)*1.3:0;
+ c.translate(0,bob);
+
+ c.strokeStyle='#111';
+ c.fillStyle='#111';
+ c.lineWidth=3;
+ c.lineCap='round';
+ c.lineJoin='round';
+
+ // Wheels
+ const spin=player.pedal;
+ for(const x of [-17,17]){
+  c.beginPath();
+  c.arc(x,0,12,0,Math.PI*2);
+  c.stroke();
+  c.save();
+  c.translate(x,0);
+  c.rotate(spin);
+  c.beginPath();
+  c.moveTo(-9,0);c.lineTo(9,0);
+  c.moveTo(0,-9);c.lineTo(0,9);
+  c.stroke();
+  c.restore();
+ }
+
+ // Frame
+ c.beginPath();
+ c.moveTo(-17,0);
+ c.lineTo(-4,-13);
+ c.lineTo(17,0);
+ c.lineTo(2,0);
+ c.lineTo(-17,0);
+ c.moveTo(-4,-13);
+ c.lineTo(0,-23);
+ c.lineTo(8,-23);
+ c.moveTo(17,0);
+ c.lineTo(12,-14);
+ c.stroke();
+
+ // Rider body
+ c.lineWidth=4;
+ c.beginPath();
+ c.moveTo(-3,-25);
+ c.lineTo(3,-39);
+ c.lineTo(12,-35);
+ c.moveTo(3,-39);
+ c.lineTo(-7,-34);
+ c.lineTo(-10,-22);
+ c.moveTo(3,-39);
+ c.lineTo(12,-48);
+ c.lineTo(19,-46);
+ c.stroke();
+
+ // Head
+ c.fillStyle='#111';
+ c.beginPath();
+ c.arc(14,-56,6,0,Math.PI*2);
+ c.fill();
+
+ // Yellow helmet accent
+ c.strokeStyle='#ffd43b';
+ c.lineWidth=2;
+ c.beginPath();
+ c.arc(14,-56,7.5,Math.PI,Math.PI*2);
+ c.stroke();
+
+ // Moving legs
+ const leg=Math.sin(player.pedal)*5;
+ c.strokeStyle='#111';
+ c.lineWidth=4;
+ c.beginPath();
+ c.moveTo(-3,-25);
+ c.lineTo(-12,-12+leg);
+ c.lineTo(-17,0);
+ c.moveTo(-3,-25);
+ c.lineTo(7,-12-leg);
+ c.lineTo(17,0);
+ c.stroke();
+}
+
+// Touch input
+function pointerStart(e){
+ if(state!=='run')return;
+ e.preventDefault();
+ if(pointerDown)return;
+ pointerDown=true;
+ chargeTime=0;
+ if(!player.grounded){
+  doJump();
+ }
+}
+
+function pointerEnd(e){
+ if(!pointerDown)return;
+ e.preventDefault();
+ pointerDown=false;
+ if(state==='run'&&player.grounded){
+  doJump();
+ }
+ chargeTime=0;
+ $('chargeFill').style.width='0%';
+}
+
+canvas.addEventListener('pointerdown',pointerStart,{passive:false});
+window.addEventListener('pointerup',pointerEnd,{passive:false});
+window.addEventListener('pointercancel',pointerEnd,{passive:false});
+
+$('start').onclick=start;
+
+$('pause').onclick=()=>{
+ if(state==='run'){
+  state='pause';
+  pointerDown=false;
+  $('pause').style.display='none';
+  $('charge').style.opacity=0;
+  showPanel('PAUSED','ひと休み！','READY WHEN YOU ARE','CONTINUE');
+  $('again').onclick=()=>{
+   state='run';
+   $('overlay').style.display='none';
+   $('pause').style.display='block';
+   $('charge').style.opacity=1;
+   last=performance.now();
+   accumulator=0;
+   requestAnimationFrame(loop);
+  };
+ }
+};
+
+// Keyboard support
+window.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&state==='run'&&!pointerDown){
+  e.preventDefault();
+  pointerDown=true;
+  chargeTime=0;
+  if(!player.grounded)doJump();
+ }
+});
+window.addEventListener('keyup',e=>{
+ if(e.code==='Space'&&pointerDown){
+  pointerDown=false;
+  if(state==='run'&&player.grounded)doJump();
+  chargeTime=0;
+ }
+});
+
+// Initial screen
+reset();
+draw();
+
 })();
-</script></body></html>
+</script>
+</body>
+</html>
