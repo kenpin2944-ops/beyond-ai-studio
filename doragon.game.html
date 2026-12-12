@@ -1,180 +1,229 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#08131d">
-<title>DRAGON FLIGHT — BEYOND</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#07111d">
+<title>DRAGON FLIGHT — 朝陽のドラゴン飛行体験</title>
 <style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08131d;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;color:#fff}
-canvas{display:block;position:fixed;inset:0}
-#ui{position:fixed;inset:0;pointer-events:none}
-.panel{background:linear-gradient(135deg,rgba(8,20,30,.82),rgba(13,31,43,.56));border:1px solid rgba(190,230,255,.22);box-shadow:0 8px 32px #0005;backdrop-filter:blur(12px);border-radius:16px}
-#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-#brand{padding:10px 13px;font-weight:800;letter-spacing:.12em;font-size:12px}
-#stats{padding:9px 12px;text-align:right;font-size:11px;color:#d6eaff;line-height:1.6}
-#center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:9px;height:9px;border:1px solid #ffffffaa;border-radius:50%;box-shadow:0 0 12px #b9efff}
-#bottom{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:end;gap:10px}
-#help{padding:9px 12px;font-size:11px;line-height:1.5;color:#d5e6f5;max-width:58%}
-#actions{display:flex;gap:8px;pointer-events:auto}
-button{border:1px solid #b9e9ff66;background:linear-gradient(145deg,#17394b,#102432);color:white;border-radius:13px;padding:12px 14px;font-weight:700;font-size:12px;box-shadow:0 4px 16px #0005;touch-action:manipulation}
-button:active{transform:scale(.96);filter:brightness(1.3)}
-button.primary{background:linear-gradient(145deg,#1b7890,#16465e);border-color:#8ceaff99}
-#menu{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 35%,#153a4ddd,#061019ee);z-index:5}
-#card{width:min(520px,100%);padding:22px;max-height:92vh;overflow:auto}
-h1{font-size:clamp(25px,7vw,42px);margin:0 0 4px;letter-spacing:.06em}
-.sub{color:#a9c8d9;font-size:12px;margin-bottom:18px}
-#dragonChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 16px}
-.choice{padding:12px 7px;text-align:center;min-height:74px}
-.choice strong{display:block;font-size:12px;margin-top:5px}
-.choice span{font-size:24px}
-.choice.selected{outline:2px solid #72e5ff;background:linear-gradient(145deg,#1b6274,#153647)}
-#start{width:100%;padding:15px;font-size:15px;margin-top:8px}
-.note{font-size:11px;color:#9fb8c8;line-height:1.65;margin-top:12px}
-#micStatus{font-size:11px;color:#b9eaff;margin-top:8px;min-height:18px}
-#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);padding:12px 18px;border-radius:30px;background:#091a25dd;border:1px solid #9beeff88;font-weight:800;letter-spacing:.08em;opacity:0;transition:opacity .2s;pointer-events:none;z-index:4}
-#mobile{position:fixed;inset:0;pointer-events:none;z-index:2}
-#steer{position:absolute;left:18px;bottom:90px;width:116px;height:116px;border-radius:50%;border:1px solid #c8efff66;background:#0c263755;pointer-events:auto;touch-action:none}
-#nub{position:absolute;width:48px;height:48px;border-radius:50%;left:33px;top:33px;background:#bdeeff55;border:1px solid #d9f7ff99}
-#fire{position:absolute;right:18px;bottom:88px;width:82px;height:82px;border-radius:50%;pointer-events:auto;background:linear-gradient(145deg,#b64b24,#60251e);border:1px solid #ffbd8b}
-#boost{position:absolute;right:22px;bottom:180px;width:72px;height:48px;pointer-events:auto}
-@media(min-width:800px){#steer,#nub,#fire,#boost{opacity:.42}#help{max-width:430px}}
+:root{--gold:#f6c978;--glass:rgba(7,16,29,.72);--line:rgba(220,238,255,.2)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111d;color:#fff;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 42%,rgba(1,5,13,.52) 100%);z-index:2}
+#hud{position:fixed;inset:0;z-index:4;pointer-events:none}
+.top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.brand{font-size:11px;letter-spacing:.22em;color:#d9e7f8;text-shadow:0 2px 12px #000}.brand b{display:block;font-size:18px;letter-spacing:.12em;color:var(--gold)}
+.pill{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px);border-radius:14px;padding:9px 12px;font-size:11px;color:#e9f2ff}
+#stats{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}.stat strong{display:block;color:var(--gold);font-size:15px}
+#crosshair{position:absolute;left:50%;top:47%;width:18px;height:18px;transform:translate(-50%,-50%);opacity:.65}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 8px #9edcff}
+#crosshair:before{width:1px;height:18px;left:8px}#crosshair:after{height:1px;width:18px;top:8px}
+#bottom{position:absolute;left:14px;right:14px;bottom:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.hint{max-width:48%;font-size:10px;line-height:1.55;color:#d9e5f4;text-shadow:0 2px 8px #000}
+.controls{display:flex;gap:8px;pointer-events:auto;align-items:flex-end}
+.action{border:1px solid rgba(255,255,255,.28);background:linear-gradient(145deg,rgba(33,62,91,.92),rgba(7,18,32,.9));color:#fff;border-radius:15px;padding:12px 13px;min-width:64px;font-weight:700;font-size:11px;box-shadow:0 8px 24px #0006;touch-action:none}
+.action small{display:block;font-size:9px;color:#b9cce0;font-weight:400;margin-top:3px}
+.action.hot{border-color:#ffb36c;background:linear-gradient(145deg,#a84b25,#4b1e1c)}
+#joystick{width:112px;height:112px;border-radius:50%;border:1px solid #ffffff55;background:#07132177;position:relative;pointer-events:auto;touch-action:none;box-shadow:inset 0 0 25px #0008}
+#stick{position:absolute;width:42px;height:42px;border-radius:50%;left:34px;top:34px;background:linear-gradient(145deg,#dceeff,#6285a9);box-shadow:0 3px 14px #0009}
+#overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(180deg,rgba(3,10,20,.45),rgba(3,10,20,.88));padding:18px}
+.panel{width:min(540px,100%);border:1px solid #ffffff2b;border-radius:24px;padding:22px;background:linear-gradient(145deg,rgba(15,31,50,.94),rgba(4,12,23,.96));box-shadow:0 24px 90px #000b;max-height:94vh;overflow:auto}
+.eyebrow{color:var(--gold);letter-spacing:.24em;font-size:10px}.panel h1{font-size:clamp(29px,7vw,48px);line-height:1.05;margin:9px 0 8px;letter-spacing:.04em}.panel p{color:#c6d5e6;font-size:13px;line-height:1.7;margin:8px 0 16px}
+.dragon-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.dragon-choice{border:1px solid #ffffff2c;border-radius:15px;background:#ffffff0a;color:#fff;padding:11px 7px;text-align:left}
+.dragon-choice.active{border-color:var(--gold);background:#f6c97818;box-shadow:0 0 0 1px #f6c97844 inset}
+.dragon-choice .emoji{font-size:25px;display:block;margin-bottom:6px}.dragon-choice b{font-size:12px}.dragon-choice small{display:block;color:#b9c9d9;font-size:9px;margin-top:3px}
+.primary{width:100%;border:0;border-radius:14px;padding:15px;background:linear-gradient(100deg,#f6c978,#e58b4d);color:#1a1720;font-size:15px;font-weight:900;letter-spacing:.08em}
+#toast{position:fixed;z-index:8;left:50%;top:22%;transform:translateX(-50%);padding:10px 15px;border-radius:30px;background:#06101dcc;border:1px solid #fff4;color:#fff;font-size:12px;opacity:0;transition:opacity .25s;pointer-events:none}
+#flash{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff8,transparent 60%)}
+@media(max-width:600px){.top{top:10px;left:10px;right:10px}.brand b{font-size:15px}.pill{padding:7px 9px}.stat strong{font-size:13px}#bottom{left:10px;right:10px;bottom:12px}.hint{font-size:9px}.controls{gap:5px}.action{min-width:55px;padding:10px 8px;font-size:10px}#joystick{width:94px;height:94px}#stick{left:27px;top:27px}.dragon-list{gap:5px}}
 </style>
 </head>
 <body>
-<div id="ui">
- <div id="top"><div id="brand" class="panel">BEYOND · DRAGON FLIGHT</div><div id="stats" class="panel">高度 <b id="alt">120</b> m<br>速度 <b id="spd">48</b> km/h</div></div>
- <div id="center"></div>
- <div id="bottom"><div id="help" class="panel">画面をドラッグ：視線を動かす<br>左スティック：方向 ／ 炎ボタン：ブレス<br>マイク：声の大きさで咆哮・特殊能力</div><div id="actions"><button id="micBtn">🎙 マイクOFF</button><button id="menuBtn">竜を選ぶ</button></div></div>
-</div>
-<div id="mobile"><div id="steer"><div id="nub"></div></div><button id="boost">⚡ 急加速</button><button id="fire">🔥 炎</button></div>
-<div id="toast"></div>
-<div id="menu"><div id="card" class="panel">
- <div style="font-size:11px;letter-spacing:.22em;color:#8ceaff;font-weight:800">IMMERSIVE FLIGHT EXPERIENCE</div>
- <h1>DRAGON<br>FLIGHT</h1>
- <div class="sub">ドラゴンの目で、空を飛ぶ。</div>
- <div style="font-size:13px;color:#d7efff">相棒のドラゴンを選ぼう</div>
- <div id="dragonChoices">
-  <button class="choice selected" data-dragon="ember"><span>🐉</span><strong>紅蓮竜</strong><small>炎属性</small></button>
-  <button class="choice" data-dragon="storm"><span>🐲</span><strong>蒼雷竜</strong><small>雷属性</small></button>
-  <button class="choice" data-dragon="frost"><span>❄️</span><strong>白霜竜</strong><small>氷属性</small></button>
+<div id="game"></div><div id="vignette"></div><div id="flash"></div>
+<div id="hud">
+ <div class="top">
+  <div class="brand">BEYOND EXPERIENCE<b>DRAGON FLIGHT</b></div>
+  <div id="stats">
+   <div class="pill stat">高度<strong id="alt">120 m</strong></div>
+   <div class="pill stat">速度<strong id="speed">42 km/h</strong></div>
+   <div class="pill stat">飛行<strong id="mode">CRUISE</strong></div>
+  </div>
  </div>
- <button id="start" class="primary">空へ飛び立つ ▶</button>
- <div id="micStatus">マイクは飛行開始後に許可できます。</div>
- <div class="note">操作：画面をスワイプして見回す／左スティックで旋回・上昇・下降。声や息の大きさでドラゴンが反応します。マイクは端末内で音量を解析し、録音・送信しません。<br>※3D描画にはインターネット接続が必要です（Three.js CDN）。</div>
-</div></div>
+ <div id="crosshair"></div>
+ <div id="bottom">
+  <div class="hint">左スティック：進行方向<br>画面スワイプ：視点操作<br>ブーストで急加速 / ブレスで属性攻撃</div>
+  <div class="controls">
+   <div id="joystick"><div id="stick"></div></div>
+   <button class="action" id="boost">BOOST<small>長押し</small></button>
+   <button class="action hot" id="breath">BREATH<small>属性攻撃</small></button>
+  </div>
+ </div>
+</div>
+<div id="toast"></div><div id="overlay">
+ <div class="panel">
+  <div class="eyebrow">A NEW WORLD ABOVE THE CLOUDS</div>
+  <h1>空を支配しろ。</h1>
+  <p>雲を裂き、山脈を越え、ドラゴンの視点で大空を飛ぶ。好きな相棒を選んで、未知の世界へ飛び立とう。</p>
+  <div class="dragon-list">
+   <button class="dragon-choice active" data-dragon="0"><span class="emoji">🔥</span><b>紅蓮竜</b><small>炎・火球ブレス</small></button>
+   <button class="dragon-choice" data-dragon="1"><span class="emoji">⚡</span><b>蒼雷竜</b><small>雷・電撃ブレス</small></button>
+   <button class="dragon-choice" data-dragon="2"><span class="emoji">❄️</span><b>白霜竜</b><small>氷・冷気ブレス</small></button>
+  </div>
+  <button class="primary" id="start">FLY INTO THE SKY　▶</button>
+  <p style="font-size:10px;margin:12px 0 0">※ 3D描画ライブラリの読み込みにインターネットを使用します。マイクは任意です。</p>
+ </div>
+</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
 const $=s=>document.querySelector(s);
-let scene,camera,renderer,clock,dragonGroup,leftWing,rightWing,fireGroup,worldGroup;
-let selected='ember',started=false,micStream=null,audioCtx=null,analyser=null,micData=null,lastRoar=0,fireUntil=0,boostUntil=0;
-let yaw=0,pitch=-.08,roll=0,steerX=0,steerY=0,speed=48,altitude=120,dragging=false,lastX=0,lastY=0;
-const palette={ember:{main:0x9b3827,wing:0x4b1b1c,glow:0xff762e,accent:0xe6a04b},storm:{main:0x285b85,wing:0x172f58,glow:0x6deaff,accent:0x9ccfff},frost:{main:0xb7d9e7,wing:0x6c9eae,glow:0x9af5ff,accent:0xffffff}};
-function material(color,rough=.7,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,side:THREE.DoubleSide})}
+let scene,camera,renderer,clock,dragon,world,particles=[],breathParticles=[],selected=0,started=false,boosting=false,breathing=false,micOn=false,audioCtx,analyser,micData;
+const configs=[
+ {name:'紅蓮竜',body:0x741e20,wing:0x32151d,glow:0xff672c,breath:0xff5a20,accent:0xffc16d},
+ {name:'蒼雷竜',body:0x174d78,wing:0x102b4b,glow:0x45c9ff,breath:0x77eaff,accent:0xc4f7ff},
+ {name:'白霜竜',body:0xb9d8e8,wing:0x527d9a,glow:0x9cecff,breath:0x9cecff,accent:0xffffff}
+];
+const state={yaw:0,pitch:-.04,speed:44,alt:120,joyX:0,joyY:0,lastX:0,lastY:0,drag:false};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function mat(color,rough=.55,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function mesh(g,m,parent,pos,rot){let o=new THREE.Mesh(g,m);if(pos)o.position.set(...pos);if(rot)o.rotation.set(...rot);parent.add(o);return o}
 function makeDragon(){
- if(dragonGroup)camera.remove(dragonGroup);
- dragonGroup=new THREE.Group();camera.add(dragonGroup);
- const p=palette[selected],bodyMat=material(p.main,.5,.15),wingMat=material(p.wing,.8),clawMat=material(p.accent,.45,.2);
- // Forearms and claws frame the lower corners of the first-person view.
- for(const side of [-1,1]){
-  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.72,4,8),bodyMat);
-  arm.position.set(side*.62,-.62,-1.25);arm.rotation.z=side*-.45;arm.rotation.x=-.28;dragonGroup.add(arm);
-  const claw=new THREE.Mesh(new THREE.ConeGeometry(.105,.36,5),clawMat);
-  claw.position.set(side*.72,-.88,-1.05);claw.rotation.z=side*.45+Math.PI;claw.rotation.x=.5;dragonGroup.add(claw);
+ if(dragon)camera.remove(dragon);
+ dragon=new THREE.Group();camera.add(dragon);
+ const c=configs[selected],skin=mat(c.body,.38,.12),wingMat=mat(c.wing,.62),hornMat=mat(0xe5d2ac,.35),dark=mat(0x171c28,.4),eyeMat=new THREE.MeshBasicMaterial({color:c.glow});
+ // Neck, shoulders, chest and head sit ahead of the rider's viewpoint.
+ mesh(new THREE.SphereGeometry(.34,24,18),skin,dragon,[0,-.62,-1.25],[.25,0,0]);
+ mesh(new THREE.CylinderGeometry(.18,.3,1.0,16),skin,dragon,[0,-.55,-1.75],[Math.PI/2,0,0]);
+ mesh(new THREE.SphereGeometry(.28,20,16),skin,dragon,[0,-.34,-2.15]);
+ mesh(new THREE.SphereGeometry(.2,20,14),skin,dragon,[0,-.38,-2.43]);
+ mesh(new THREE.ConeGeometry(.075,.42,12),skin,dragon,[0,-.43,-2.72],[Math.PI/2,0,0]);
+ for(let s of [-1,1]){
+  mesh(new THREE.SphereGeometry(.055,12,10),eyeMat,dragon,[s*.205,-.27,-2.31]);
+  mesh(new THREE.ConeGeometry(.065,.55,10),hornMat,dragon,[s*.17,-.05,-2.15],[0,0,s*-.35]);
+  mesh(new THREE.ConeGeometry(.06,.32,10),hornMat,dragon,[s*.28,-.36,-2.5],[Math.PI/2,0,s*.3]);
+  // Forelimbs, claws and scale plates
+  let arm=mesh(new THREE.CylinderGeometry(.105,.16,.78,12),skin,dragon,[s*.48,-.78,-1.25],[0,0,s*.48]);
+  mesh(new THREE.SphereGeometry(.16,14,12),skin,dragon,[s*.69,-1.08,-1.52]);
+  for(let k=-1;k<=1;k++)mesh(new THREE.ConeGeometry(.035,.22,8),hornMat,dragon,[s*.69+k*.09,-1.19,-1.67],[Math.PI,0,k*.2]);
+  for(let i=0;i<3;i++)mesh(new THREE.ConeGeometry(.035,.19,8),hornMat,dragon,[s*(.39+i*.08),-.7-i*.035,-1.42],[0,0,s*.5]);
  }
- function wing(side){
-  const g=new THREE.Group();g.position.set(side*.35,-.23,-1.15);g.rotation.z=side*.16;
-  const shape=new THREE.Shape();shape.moveTo(0,0);shape.quadraticCurveTo(side*.45,.28,side*1.1,.55);shape.lineTo(side*1.02,.22);shape.lineTo(side*.78,-.03);shape.lineTo(side*.48,-.22);shape.lineTo(side*.16,-.28);shape.closePath();
-  const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),wingMat);mesh.material.side=THREE.DoubleSide;g.add(mesh);
-  for(let i=0;i<4;i++){const rib=new THREE.Mesh(new THREE.CylinderGeometry(.012,.022,.92,5),clawMat);rib.position.set(side*(.23+i*.2),.02-i*.08,0);rib.rotation.z=side*(Math.PI/2-.28);g.add(rib)}
-  dragonGroup.add(g);return g;
+ // Wings: articulated upper arm + broad curved membrane, animated at shoulders
+ dragon.userData.wings=[];
+ for(let s of [-1,1]){
+  const pivot=new THREE.Group();pivot.position.set(s*.34,-.25,-.95);dragon.add(pivot);
+  mesh(new THREE.CylinderGeometry(.055,.09,1.12,10),skin,pivot,[s*.48,.02,0],[0,0,s*-.75]);
+  const shape=new THREE.Shape();shape.moveTo(0,0);shape.quadraticCurveTo(s*.7,.8,s*1.9,.72);shape.quadraticCurveTo(s*1.35,.25,s*1.05,-.38);shape.quadraticCurveTo(s*.55,-.15,0,0);
+  const geom=new THREE.ShapeGeometry(shape,18);const membrane=mesh(geom,wingMat,pivot,[0,0,0]);membrane.material.side=THREE.DoubleSide;
+  for(let k=1;k<=4;k++){
+   const endX=s*(.48+k*.31),endY=.02+Math.sin(k/4*Math.PI)*.68;
+   const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,0,.008),new THREE.Vector3(s*.55,.28,.008),new THREE.Vector3(endX,endY,.008));
+   mesh(new THREE.TubeGeometry(curve,12,.018,5,false),skin,pivot);
+  }
+  dragon.userData.wings.push({pivot,s});
  }
- leftWing=wing(-1);rightWing=wing(1);
- const crest=new THREE.Mesh(new THREE.ConeGeometry(.12,.38,5),clawMat);crest.position.set(0,.05,-1.45);crest.rotation.x=-.25;dragonGroup.add(crest);
- fireGroup=new THREE.Group();camera.add(fireGroup);fireGroup.position.set(0,-.18,-1.7);fireGroup.visible=false;
- for(let i=0;i<18;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.09+Math.random()*.13,7,6),new THREE.MeshBasicMaterial({color:i%2?0xffa12b:p.glow,transparent:true,opacity:.82}));m.position.set((Math.random()-.5)*.42,(Math.random()-.5)*.34,-Math.random()*2.8);fireGroup.add(m)}
+ // dorsal ridges
+ for(let i=0;i<6;i++)mesh(new THREE.ConeGeometry(.07,.22,7),hornMat,dragon,[0,-.35,-1.0-i*.22],[Math.PI/2,0,0]);
+ dragon.userData.skin=skin;
 }
 function terrain(){
- worldGroup=new THREE.Group();scene.add(worldGroup);
- const groundMat=material(0x496b55),rockMat=material(0x667a83),snowMat=material(0xd9e6e7),waterMat=new THREE.MeshStandardMaterial({color:0x24647c,roughness:.3,metalness:.25});
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-90;worldGroup.add(ground);
- // Rolling hills in a broad ring.
- for(let i=0;i<95;i++){
-  const a=Math.random()*Math.PI*2,d=260+Math.random()*1700,h=45+Math.random()*180,r=90+Math.random()*210;
-  const geo=new THREE.ConeGeometry(r,h,7);const m=new THREE.Mesh(geo,Math.random()>.45?snowMat:rockMat);
-  m.position.set(Math.cos(a)*d,-90+h/2,Math.sin(a)*d-650);m.rotation.y=Math.random()*6.2;worldGroup.add(m);
+ world=new THREE.Group();scene.add(world);
+ const groundMat=mat(0x344b45,1),rockMat=mat(0x53616a,.92),snowMat=mat(0xdce6e9,.85);
+ // Vast rolling terrain tiles and mountain peaks
+ const geo=new THREE.PlaneGeometry(1500,1500,100,100);geo.rotateX(-Math.PI/2);
+ const a=geo.attributes.position;
+ for(let i=0;i<a.count;i++){let x=a.getX(i),z=a.getZ(i);let h=Math.sin(x*.009)*17+Math.cos(z*.011)*13+Math.sin((x+z)*.018)*8;a.setY(i,h)}
+ geo.computeVertexNormals();mesh(geo,groundMat,world,[0,-32,-340]);
+ for(let i=0;i<90;i++){
+  const x=(Math.random()-.5)*1200,z=-100-Math.random()*1050;
+  const h=70+Math.random()*210,r=45+Math.random()*90;
+  const g=new THREE.ConeGeometry(r,h,7,3);g.translate(0,h/2,0);
+  const peak=mesh(g,rockMat,world,[x,-20,z],[0,Math.random()*1,0]);
+  if(Math.random()>.25){let cap=mesh(new THREE.ConeGeometry(r*.28,h*.24,7),snowMat,world,[x,-20+h*.78,z]);}
  }
- // Distant mountain ranges.
- for(let i=0;i<42;i++){
-  const a=Math.random()*Math.PI*2,d=1300+Math.random()*1100,h=260+Math.random()*500,r=180+Math.random()*260;
-  const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,6),i%3===0?snowMat:rockMat);
-  m.position.set(Math.cos(a)*d,-90+h/2,Math.sin(a)*d-1000);m.rotation.y=Math.random()*6;worldGroup.add(m);
+ // Lake with subtle specular surface
+ const water=mesh(new THREE.PlaneGeometry(480,250),new THREE.MeshStandardMaterial({color:0x1c6278,metalness:.48,roughness:.2,transparent:true,opacity:.88}),world,[80,-17,-390],[-Math.PI/2,0,-.15]);
+ // Forest clusters
+ const trunk=mat(0x352a24),leaf=mat(0x183c35);
+ for(let i=0;i<420;i++){
+  let x=(Math.random()-.5)*900,z=-100-Math.random()*950;
+  let y=-18+Math.sin(x*.009)*17+Math.cos(z*.011)*13;
+  const h=5+Math.random()*13;
+  mesh(new THREE.CylinderGeometry(.5,.8,h*.35,5),trunk,world,[x,y+h*.15,z]);
+  mesh(new THREE.ConeGeometry(3+Math.random()*3,h,6),leaf,world,[x,y+h*.6,z]);
  }
- const lake=new THREE.Mesh(new THREE.CircleGeometry(620,64),waterMat);lake.rotation.x=-Math.PI/2;lake.position.set(400,-88,-1000);worldGroup.add(lake);
- // Floating cloud banks made from soft translucent spheres.
- const cloudMat=new THREE.MeshStandardMaterial({color:0xf0f7ff,transparent:true,opacity:.72,roughness:1});
- for(let i=0;i<100;i++){const c=new THREE.Group(),x=(Math.random()-.5)*3600,y=80+Math.random()*500,z=-250-Math.random()*2600;
-  for(let j=0;j<5;j++){const s=new THREE.Mesh(new THREE.SphereGeometry(35+Math.random()*48,9,7),cloudMat);s.position.set((Math.random()-.5)*100,(Math.random()-.5)*35,(Math.random()-.5)*80);s.scale.y=.5;c.add(s)}
-  c.position.set(x,y,z);worldGroup.add(c)}
+ // distant floating islands
+ for(let i=0;i<7;i++){
+  let x=(Math.random()-.5)*900,z=-250-Math.random()*1000,y=110+Math.random()*150;
+  let island=mesh(new THREE.ConeGeometry(34+Math.random()*25,85,7),rockMat,world,[x,y,z],[Math.PI,0,0]);
+  mesh(new THREE.CylinderGeometry(20,34,12,7),groundMat,world,[x,y+22,z]);
+ }
+ // clouds as layered soft spheres
+ const cloudMat=new THREE.MeshStandardMaterial({color:0xe3edf5,transparent:true,opacity:.2,roughness:1});
+ for(let i=0;i<75;i++){
+  let cl=new THREE.Group();let x=(Math.random()-.5)*1300,y=25+Math.random()*130,z=-100-Math.random()*1250;
+  for(let j=0;j<5;j++)mesh(new THREE.SphereGeometry(14+Math.random()*19,12,8),cloudMat,cl,[(Math.random()-.5)*42,Math.random()*12,(Math.random()-.5)*35]);
+  cl.position.set(x,y,z);world.add(cl);
+ }
+ // sun shafts / glowing sun
+ const sun=mesh(new THREE.SphereGeometry(34,24,16),new THREE.MeshBasicMaterial({color:0xffe5b0}),world,[-280,220,-1100]);
+ const glow=mesh(new THREE.SphereGeometry(65,20,12),new THREE.MeshBasicMaterial({color:0xffcf83,transparent:true,opacity:.12}),world,[-280,220,-1100]);
 }
 function init(){
- scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb9d4);scene.fog=new THREE.Fog(0x9abed0,900,3900);
- camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,7000);camera.position.set(0,30,250);
- renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.prepend(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xd9f2ff,0x46523d,2.0));const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-500,900,400);scene.add(sun);
- const sunBall=new THREE.Mesh(new THREE.SphereGeometry(75,20,16),new THREE.MeshBasicMaterial({color:0xffe9b0}));sunBall.position.set(-1000,700,-2500);scene.add(sunBall);
- terrain();clock=new THREE.Clock();makeDragon();addEventListener('resize',resize);animate();
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x8db6d0);scene.fog=new THREE.FogExp2(0x9ebbc9,.00075);
+ camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,2600);camera.position.set(0,0,0);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;$('#game').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xd7efff,0x35402e,2.0));
+ let sun=new THREE.DirectionalLight(0xffe3bd,3.2);sun.position.set(-300,500,-250);scene.add(sun);
+ let fill=new THREE.DirectionalLight(0x8bcfff,1.5);fill.position.set(300,80,200);scene.add(fill);
+ terrain();makeDragon();clock=new THREE.Clock();
 }
-function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
-function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1200)}
-function breath(){fireUntil=performance.now()+1700;fireGroup.visible=true;toast(selected==='storm'?'⚡ 雷撃！':selected==='frost'?'❄️ 氷霧！':'🔥 ファイヤーブレス！')}
-function animate(){
- requestAnimationFrame(animate);if(!started){renderer.render(scene,camera);return}
- const dt=Math.min(clock.getDelta(),.04),now=performance.now();
- yaw-=steerX*dt*1.25;pitch+=steerY*dt*.85;pitch=THREE.MathUtils.clamp(pitch,-.65,.55);
- if(now<boostUntil)speed=THREE.MathUtils.lerp(speed,125,dt*1.5);else speed=THREE.MathUtils.lerp(speed,48,dt*.45);
- roll=THREE.MathUtils.lerp(roll,-steerX*.42,dt*2.5);
- camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,roll);
- camera.position.x+=Math.sin(yaw)*speed*dt*.55;camera.position.z-=Math.cos(yaw)*speed*dt*.55;camera.position.y+=(-pitch*45+steerY*65)*dt;
- camera.position.y=THREE.MathUtils.clamp(camera.position.y,8,900);
- const flap=Math.sin(now*.006)*.42;
- leftWing.rotation.z=-.12+flap;rightWing.rotation.z=.12-flap;
- leftWing.rotation.x=Math.sin(now*.003)*.1;rightWing.rotation.x=-Math.sin(now*.003)*.1;
- if(now>fireUntil)fireGroup.visible=false;
- if(fireGroup.visible){fireGroup.children.forEach((m,i)=>{m.position.z-=dt*(2+i%4);m.material.opacity=.65+Math.random()*.3;if(m.position.z< -3)m.position.z=0})}
- if(analyser&&micData){analyser.getByteTimeDomainData(micData);let sum=0;for(let i=0;i<micData.length;i++){const v=(micData[i]-128)/128;sum+=v*v}const rms=Math.sqrt(sum/micData.length);
-  if(rms>.17&&now-lastRoar>1100){lastRoar=now;breath()}
-  if(rms>.075){leftWing.rotation.z-=.08;rightWing.rotation.z+=.08}
+function burst(){
+ if(!started)return;const c=configs[selected];
+ for(let i=0;i<42;i++){
+  let m=new THREE.Mesh(new THREE.SphereGeometry(.08+Math.random()*.17,7,6),new THREE.MeshBasicMaterial({color:c.breath,transparent:true,opacity:.95}));
+  m.position.copy(camera.position).add(new THREE.Vector3((Math.random()-.5)*.6,-.35+(Math.random()-.5)*.5,-2.5));
+  let dir=new THREE.Vector3(state.yaw+(Math.random()-.5)*.35,state.pitch+(Math.random()-.5)*.3,-1).normalize();
+  m.userData.v=dir.multiplyScalar(18+Math.random()*28);m.userData.life=1.2+Math.random()*.8;scene.add(m);breathParticles.push(m);
  }
- $('#alt').textContent=Math.round(camera.position.y+90);$('#spd').textContent=Math.round(speed);
+ $('#flash').style.opacity='.55';setTimeout(()=>$('#flash').style.opacity='0',90);
+}
+function toast(t){$('#toast').textContent=t;$('#toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').style.opacity=0,1500)}
+async function enableMic(){
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioCtx=new AudioContext();let src=audioCtx.createMediaStreamSource(stream);analyser=audioCtx.createAnalyser();analyser.fftSize=512;src.connect(analyser);micData=new Uint8Array(analyser.frequencyBinCount);micOn=true;toast('マイク連動 ON：声や音でブレス！');}
+ catch(e){toast('マイクを使えません。ボタン操作で遊べます');}
+}
+function start(){if(started)return;started=true;init();$('#overlay').style.display='none';toast('飛行開始！ 空を自由に飛ぼう');animate()}
+function animate(){
+ if(!started)return;requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ if(micOn&&analyser){analyser.getByteFrequencyData(micData);let sum=0;for(let v of micData)sum+=v;let vol=sum/micData.length/255;if(vol>.17)breathing=true;else if(!$('#breath').matches(':active'))breathing=false;}
+ state.speed+=(boosting?115:44-state.speed)*dt*1.5;state.speed=clamp(state.speed,30,boosting?180:95);
+ state.yaw+=state.joyX*dt*.9;state.pitch=clamp(state.pitch-state.joyY*dt*.75,-.65,.55);
+ camera.rotation.order='YXZ';camera.rotation.set(state.pitch,state.yaw, -state.joyX*.12);
+ camera.position.y+=Math.sin(t*.7)*.008;
+ // Keep world moving toward the flyer; seamless-ish streaming illusion
+ world.position.z=(t*state.speed*.22)%260;
+ dragon.userData.wings.forEach(({pivot,s})=>{pivot.rotation.z=s*(.25+Math.sin(t*5.2)*.62);pivot.rotation.x=Math.sin(t*5.2)*.08});
+ dragon.rotation.z=-state.joyX*.08;dragon.rotation.x=state.pitch*.12;
+ if(breathing&&Math.random()<.65)burst();
+ for(let i=breathParticles.length-1;i>=0;i--){let p=breathParticles[i];p.position.addScaledVector(p.userData.v,dt);p.userData.life-=dt;p.scale.multiplyScalar(1+dt*1.5);p.material.opacity=Math.max(0,p.userData.life);if(p.userData.life<=0){scene.remove(p);p.geometry.dispose();p.material.dispose();breathParticles.splice(i,1)}}
+ $('#speed').textContent=Math.round(state.speed)+' km/h';$('#alt').textContent=Math.round(120+camera.position.y*10)+' m';$('#mode').textContent=boosting?'BOOST':'CRUISE';
  renderer.render(scene,camera);
 }
-async function enableMic(){
- try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
- audioCtx=new (window.AudioContext||window.webkitAudioContext)();const src=audioCtx.createMediaStreamSource(micStream);analyser=audioCtx.createAnalyser();analyser.fftSize=1024;src.connect(analyser);micData=new Uint8Array(analyser.fftSize);
- $('#micBtn').textContent='🎙 マイクON';$('#micStatus').textContent='マイクON：声や息に反応します（録音・送信なし）';toast('マイク連動 ON');
- }catch(e){$('#micStatus').textContent='マイクを使えません。Safariのサイト設定とHTTPSを確認してください。';toast('マイクを許可できませんでした')}
-}
-function start(){if(!renderer)init();started=true;$('#menu').style.display='none';camera.position.set(0,110,250);yaw=0;pitch=-.08;makeDragon();toast('FLIGHT START');}
+function selectDragon(i){selected=i;document.querySelectorAll('.dragon-choice').forEach(b=>b.classList.toggle('active',Number(b.dataset.dragon)===i));if(started)makeDragon()}
+document.querySelectorAll('.dragon-choice').forEach(b=>b.addEventListener('click',()=>selectDragon(Number(b.dataset.dragon))));
 $('#start').addEventListener('click',start);
-$('#micBtn').addEventListener('click',()=>{if(!micStream)enableMic();else{micStream.getTracks().forEach(t=>t.stop());micStream=null;analyser=null;$('#micBtn').textContent='🎙 マイクOFF';$('#micStatus').textContent='マイクOFF'}})
-$('#menuBtn').addEventListener('click',()=>{$('#menu').style.display='grid';started=false});
-document.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.choice').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selected=b.dataset.dragon;if(dragonGroup)makeDragon()}));
-$('#fire').addEventListener('pointerdown',e=>{e.preventDefault();breath()});
-$('#boost').addEventListener('pointerdown',e=>{e.preventDefault();boostUntil=performance.now()+2600;toast('⚡ 急加速！')});
-const pad=$('#steer'),nub=$('#nub');let padId=null;
-pad.addEventListener('pointerdown',e=>{padId=e.pointerId;pad.setPointerCapture(padId);movePad(e)});
-pad.addEventListener('pointermove',e=>{if(e.pointerId===padId)movePad(e)});
-function movePad(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),k=Math.min(1,48/(len||1)),x=dx*k,y=dy*k;nub.style.transform=`translate(${x}px,${y}px)`;steerX=x/48;steerY=y/48}
-function resetPad(){padId=null;steerX=0;steerY=0;nub.style.transform='translate(0,0)'}
-pad.addEventListener('pointerup',resetPad);pad.addEventListener('pointercancel',resetPad);
-rendererTouch();
-function rendererTouch(){const el=document.body;el.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.target.closest('#steer'))return;dragging=true;lastX=e.clientX;lastY=e.clientY});el.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.003;pitch=THREE.MathUtils.clamp(pitch-dy*.0025,-.65,.55)});el.addEventListener('pointerup',()=>dragging=false);el.addEventListener('pointercancel',()=>dragging=false)}
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft')steerX=-1;if(e.key==='ArrowRight')steerX=1;if(e.key==='ArrowUp')steerY=-1;if(e.key==='ArrowDown')steerY=1;if(e.code==='Space')breath()});
-addEventListener('keyup',e=>{if(e.key.startsWith('Arrow')){steerX=0;steerY=0}});
+$('#boost').addEventListener('pointerdown',e=>{e.preventDefault();boosting=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#boost').addEventListener(ev,()=>boosting=false));
+$('#breath').addEventListener('pointerdown',e=>{e.preventDefault();breathing=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#breath').addEventListener(ev,()=>breathing=false));
+$('#breath').addEventListener('dblclick',enableMic);
+const joy=$('#joystick'),stick=$('#stick');let joyId=null;
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e)});
+function moveJoy(e){let r=joy.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),m=34,l=Math.hypot(x,y);if(l>m){x=x/l*m;y=y/l*m}stick.style.transform=`translate(${x}px,${y}px)`;state.joyX=x/m;state.joyY=y/m}
+function resetJoy(){joyId=null;stick.style.transform='translate(0,0)';state.joyX=0;state.joyY=0}
+joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
+const el=$('#game');el.addEventListener('pointerdown',e=>{if(e.target.closest('.controls'))return;state.drag=true;state.lastX=e.clientX;state.lastY=e.clientY});
+el.addEventListener('pointermove',e=>{if(!state.drag)return;let dx=e.clientX-state.lastX,dy=e.clientY-state.lastY;state.lastX=e.clientX;state.lastY=e.clientY;state.yaw-=dx*.003;state.pitch=clamp(state.pitch-dy*.0025,-.65,.55)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>state.drag=false));
+addEventListener('resize',()=>{if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
 </script>
-</body>
-</html>
+</body></html>
