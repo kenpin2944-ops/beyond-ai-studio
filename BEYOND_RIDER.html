@@ -18,9 +18,9 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .stat small{display:block;font-size:9px;color:#777;font-weight:bold}
 .stat b{font-size:22px}
 #bottom{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#controls{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 #mic,#music{pointer-events:auto;border:2px solid #111;background:#fff;border-radius:30px;padding:10px 13px;font-weight:900;font-size:11px}
 #mic.active,#music.active{background:#ffd928}
-#controls{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 #hint{font-size:10px;font-weight:bold;text-align:right;line-height:1.5}
 #micmeter{height:7px;width:100px;background:#eee;border:1px solid #111;margin-top:5px}
 #micbar{height:100%;width:0;background:#ffd928}
@@ -58,7 +58,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
  <div class="panel">
   <h1 id="title">BEYOND RIDER</h1>
   <div class="sub">SIMPLE・FAST・ENDLESS</div>
-  <p id="description">自転車は自動で走る！<br>画面タップでジャンプ。<br>マイクをONにすれば声でもジャンプ！<br>段差・穴・連続障害物を突破しよう。</p>
+  <p id="description">自転車は自動で走る！<br>画面タップでジャンプ。<br>マイクをONにすれば声でもジャンプ！<br>4つの世界を走り抜けよう！</p>
   <button id="start">START RIDE</button>
  </div>
 </div>
@@ -87,141 +87,212 @@ const STEP=1/120;
 let state='ready',last=0,acc=0,elapsed=0;
 let distance=0,best=Number(localStorage.getItem('beyondRiderBest')||0);
 let speed=255,spawnIn=1,obstacles=[],particles=[],coins=[];
+let stage=0,previousStage=0,stageBanner=0;
 $('best').textContent=best;
 const rider={x:0,y:0,vy:0,grounded:true};
 
-/* ==========================
-   ゲーム専用サウンドシステム
-   マイク用AudioContextとは完全分離
-========================== */
-let gameAudio=null;
-let musicTimer=null;
-let musicOn=true;
-let musicStep=0;
-
-function initGameAudio(){
- const AudioClass=window.AudioContext||window.webkitAudioContext;
- if(!AudioClass)return false;
-
- if(!gameAudio){
-  gameAudio=new AudioClass();
- }
- if(gameAudio.state==='suspended'){
-  gameAudio.resume();
- }
- return true;
+const stageNames=['GREEN WORLD','SUNSET CITY','NEON CITY','SPACE WORLD'];
+const stageSub=['GRASSLAND','DUSK DISTRICT','CYBER NIGHT','BEYOND UNIVERSE'];
+function getStage(){
+ if(distance<300)return 0;
+ if(distance<650)return 1;
+ if(distance<1000)return 2;
+ return 3;
 }
 
+/* 背景の星 */
+let stars=[];
+for(let i=0;i<90;i++){
+ stars.push({x:Math.random(),y:Math.random()*.65,r:.5+Math.random()*1.5,tw:Math.random()*6.28});
+}
+
+/* 背景描画 */
+function drawBackground(){
+ const nextStage=getStage();
+ if(nextStage!==stage){
+  stage=nextStage;
+  stageBanner=2.8;
+  soundEffect('stage');
+ }
+ const palettes=[
+  ['#75d8ff','#d9f6ff','#b4e7a1','#6fbd65'],
+  ['#ff9d68','#f8c38b','#d87d66','#764c70'],
+  ['#100e38','#31206e','#17184b','#080b24'],
+  ['#020519','#101b48','#18285a','#080d29']
+ ];
+ const p=palettes[stage];
+ const sky=ctx.createLinearGradient(0,0,0,groundY);
+ sky.addColorStop(0,p[0]);sky.addColorStop(.72,p[1]);sky.addColorStop(1,p[2]);
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+
+ const worldSpeed=elapsed*speed*.12;
+
+ if(stage===0){
+  // 草原の太陽と雲
+  ctx.fillStyle='#fff4a8';
+  ctx.beginPath();ctx.arc(W*.78,H*.19,30*S,0,Math.PI*2);ctx.fill();
+  for(let i=0;i<5;i++){
+   const x=((i*190-worldSpeed*.35)%(W+180)+W+180)%(W+180)-70;
+   const y=H*(.17+(i%3)*.075);
+   ctx.fillStyle='rgba(255,255,255,.82)';
+   ctx.beginPath();ctx.arc(x,y,15*S,0,Math.PI*2);
+   ctx.arc(x+17*S,y-8*S,20*S,0,Math.PI*2);
+   ctx.arc(x+37*S,y,14*S,0,Math.PI*2);ctx.fill();
+  }
+  drawHills(worldSpeed*.5,'#a8db8c',H*.58,42*S);
+  drawHills(worldSpeed*.8,'#78c477',H*.66,30*S);
+ }else if(stage===1){
+  // 夕暮れと街
+  ctx.fillStyle='#ffe4a0';
+  ctx.beginPath();ctx.arc(W*.78,H*.28,38*S,0,Math.PI*2);ctx.fill();
+  drawCity(worldSpeed*.45,'#a66b78',H*.65,false);
+  drawCity(worldSpeed*.8,'#714d72',H*.71,false);
+ }else if(stage===2){
+  // ネオン都市
+  ctx.fillStyle='rgba(255,70,210,.18)';
+  ctx.beginPath();ctx.arc(W*.75,H*.24,65*S,0,Math.PI*2);ctx.fill();
+  drawCity(worldSpeed*.45,'#25215e',H*.65,true);
+  drawCity(worldSpeed*.85,'#11183e',H*.72,true);
+  for(let i=0;i<12;i++){
+   const x=(i*93-worldSpeed*.7%(W+100)+W+100)%(W+100);
+   ctx.fillStyle=i%2?'#ff54d9':'#39eaff';
+   ctx.globalAlpha=.45+Math.sin(elapsed*3+i)*.3;
+   ctx.fillRect(x,H*.3+(i%4)*18,3,9);
+  }
+  ctx.globalAlpha=1;
+ }else{
+  // 宇宙
+  for(const st of stars){
+   const x=(st.x*W-worldSpeed*.13%(W+20)+W+20)%(W+20);
+   ctx.globalAlpha=.45+.45*Math.sin(elapsed*2+st.tw);
+   ctx.fillStyle='#fff';
+   ctx.beginPath();ctx.arc(x,st.y*H,st.r*S,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  drawPlanet(W*.75,H*.27,35*S,'#b28aff');
+  drawPlanet(W*.22,H*.43,13*S,'#58d9ff');
+  drawPlanet(W*.48,H*.17,7*S,'#ffd76a');
+ }
+ // 地面
+ const groundColors=['#6fbd65','#764c70','#11132d','#080d29'];
+ ctx.fillStyle=groundColors[stage];
+ ctx.fillRect(0,groundY,W,H-groundY);
+ ctx.fillStyle=stage===0?'#b9ed82':stage===1?'#ffb16e':stage===2?'#30eaff':'#9a7cff';
+ ctx.fillRect(0,groundY,W,3*S);
+}
+
+function drawHills(offset,color,y,amp){
+ ctx.fillStyle=color;
+ ctx.beginPath();ctx.moveTo(0,groundY);
+ for(let x=0;x<=W+10;x+=5){
+  const yy=y+Math.sin((x+offset)*.008)*amp+Math.sin((x+offset)*.017)*amp*.35;
+  ctx.lineTo(x,yy);
+ }
+ ctx.lineTo(W,groundY);ctx.closePath();ctx.fill();
+}
+
+function drawCity(offset,color,base,neon){
+ const width=48*S;
+ for(let i=-2;i<W/width+3;i++){
+  const raw=i*width-offset%(width*3);
+  const x=raw;
+  const seed=(i+30);
+  const bh=(55+(seed*37%100))*S;
+  const top=base-bh;
+  ctx.fillStyle=color;
+  ctx.fillRect(x,top,width-3*S,groundY-top);
+  if(neon){
+   ctx.fillStyle=seed%2?'#42dfff':'#ff54cf';
+   ctx.fillRect(x+width*.15,top+8*S,3*S,Math.max(8,bh-15*S));
+  }
+  for(let wy=top+12*S;wy<base-8*S;wy+=15*S){
+   for(let wx=x+8*S;wx<x+width-8*S;wx+=13*S){
+    ctx.fillStyle=neon?(Math.sin(wx+wy+elapsed*2)>0?'#39eaff':'#fa49d2'):'#ffdca0';
+    ctx.globalAlpha=neon?.8:.55;
+    ctx.fillRect(wx,wy,5*S,6*S);
+   }
+  }
+  ctx.globalAlpha=1;
+ }
+}
+
+function drawPlanet(x,y,r,color){
+ ctx.fillStyle=color;
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.6)';
+ ctx.lineWidth=2*S;
+ ctx.beginPath();ctx.ellipse(x,y,r*1.5,r*.4,-.25,0,Math.PI*2);ctx.stroke();
+}
+
+/* ゲーム専用サウンド */
+let gameAudio=null,musicTimer=null,musicOn=true,musicStep=0;
+function initGameAudio(){
+ const A=window.AudioContext||window.webkitAudioContext;
+ if(!A)return false;
+ if(!gameAudio)gameAudio=new A();
+ if(gameAudio.state==='suspended')gameAudio.resume();
+ return true;
+}
 function playTone(freq,duration,type,volume,delay=0){
  if(!gameAudio)return;
  const t=gameAudio.currentTime+delay;
- const osc=gameAudio.createOscillator();
- const gain=gameAudio.createGain();
+ const osc=gameAudio.createOscillator(),gain=gameAudio.createGain();
  osc.type=type||'square';
  osc.frequency.setValueAtTime(freq,t);
- gain.gain.setValueAtTime(0.0001,t);
+ gain.gain.setValueAtTime(.0001,t);
  gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),t+.012);
  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
- osc.connect(gain);
- gain.connect(gameAudio.destination);
- osc.start(t);
- osc.stop(t+duration+.03);
+ osc.connect(gain);gain.connect(gameAudio.destination);
+ osc.start(t);osc.stop(t+duration+.03);
 }
-
-const melody=[
- 523,659,784,659,523,659,880,784,
- 659,784,988,784,659,523,587,659
-];
-
+const melody=[523,659,784,659,523,659,880,784,659,784,988,784,659,523,587,659];
 function musicTick(){
  if(!gameAudio||!musicOn||gameAudio.state!=='running')return;
- const i=musicStep%melody.length;
- const note=melody[i];
- playTone(note,.14,'square',.035);
- if(i%4===0){
-  playTone(note/2,.18,'triangle',.045);
- }
- if(i%2===0){
-  playTone(120,.045,'square',.012,.02);
- }
+ const i=musicStep%melody.length,n=melody[i];
+ playTone(n,.14,'square',.035);
+ if(i%4===0)playTone(n/2,.18,'triangle',.045);
+ if(i%2===0)playTone(120,.045,'square',.012,.02);
  musicStep++;
 }
-
 function startMusic(){
  if(!gameAudio||!musicOn)return;
  if(musicTimer)clearInterval(musicTimer);
- musicStep=0;
- musicTick();
+ musicStep=0;musicTick();
  musicTimer=setInterval(musicTick,180);
 }
-
 function stopMusic(){
- if(musicTimer){
-  clearInterval(musicTimer);
-  musicTimer=null;
- }
+ if(musicTimer){clearInterval(musicTimer);musicTimer=null}
 }
-
 function soundEffect(type){
  if(!gameAudio)return;
  if(gameAudio.state==='suspended')gameAudio.resume();
-
- if(type==='jump'){
-  playTone(420,.09,'square',.07);
-  playTone(660,.13,'square',.05,.07);
- }
- if(type==='coin'){
-  playTone(880,.08,'sine',.065);
-  playTone(1320,.13,'sine',.05,.07);
- }
- if(type==='over'){
-  playTone(330,.18,'sawtooth',.055);
-  playTone(220,.22,'sawtooth',.05,.16);
-  playTone(110,.35,'triangle',.07,.35);
- }
+ if(type==='jump'){playTone(420,.09,'square',.07);playTone(660,.13,'square',.05,.07)}
+ if(type==='coin'){playTone(880,.08,'sine',.065);playTone(1320,.13,'sine',.05,.07)}
+ if(type==='over'){playTone(330,.18,'sawtooth',.055);playTone(220,.22,'sawtooth',.05,.16);playTone(110,.35,'triangle',.07,.35)}
+ if(type==='stage'){playTone(523,.12,'triangle',.06);playTone(659,.12,'triangle',.06,.13);playTone(784,.22,'triangle',.07,.26)}
 }
-
-function toggleMusic(){
- musicOn=!musicOn;
+$('music').addEventListener('click',()=>{
+ initGameAudio();musicOn=!musicOn;
  $('music').textContent=musicOn?'🎵 BGM : ON':'🔇 BGM : OFF';
  $('music').classList.toggle('active',musicOn);
- if(musicOn){
-  initGameAudio();
-  startMusic();
- }else{
-  stopMusic();
- }
-}
-
-/* STARTボタンはiPhoneの音声再生許可を得る操作にもなる */
-$('music').addEventListener('click',()=>{
- initGameAudio();
- toggleMusic();
+ if(musicOn)startMusic();else stopMusic();
 });
 
-/* ==========================
-   ゲーム本体
-========================== */
+/* ゲーム */
 function reset(){
  state='run';elapsed=0;distance=0;speed=255;
  spawnIn=.8;obstacles=[];particles=[];coins=[];
- rider.x=W*.19;rider.y=groundY-19*S;
- rider.vy=0;rider.grounded=true;
+ rider.x=W*.19;rider.y=groundY-19*S;rider.vy=0;rider.grounded=true;
+ stage=0;stageBanner=0;
  $('distance').textContent='0';
  $('overlay').style.display='none';
 }
-
 function jump(){
  if(state!=='run'||!rider.grounded)return false;
- rider.vy=-500*S;rider.grounded=false;
- soundEffect('jump');
- for(let i=0;i<5;i++)particles.push({
-  x:rider.x-5,y:groundY-3,
-  vx:-35-Math.random()*70,vy:-Math.random()*65,life:.25
- });
+ rider.vy=-500*S;rider.grounded=false;soundEffect('jump');
+ for(let i=0;i<5;i++)particles.push({x:rider.x-5,y:groundY-3,vx:-35-Math.random()*70,vy:-Math.random()*65,life:.25});
  return true;
 }
-
 function spawnObstacle(){
  const r=Math.random();
  if(r<.17)obstacles.push({type:'hole',x:W+30,w:(38+Math.random()*25)*S});
@@ -231,11 +302,9 @@ function spawnObstacle(){
  else if(r<.88)obstacles.push({type:'bar',x:W+30,w:39*S});
  else obstacles.push({type:'triple',x:W+30,w:65*S,h:18*S});
 }
-
 function gameOver(){
  if(state!=='run')return;
- state='over';
- soundEffect('over');
+ state='over';soundEffect('over');
  best=Math.max(best,Math.floor(distance));
  localStorage.setItem('beyondRiderBest',best);
  $('best').textContent=best;
@@ -244,7 +313,6 @@ function gameOver(){
  $('start').textContent='TRY AGAIN';
  $('overlay').style.display='flex';
 }
-
 function update(dt){
  if(state!=='run')return;
  elapsed+=dt;distance+=speed*dt*.035;
@@ -261,11 +329,8 @@ function update(dt){
  obstacles=obstacles.filter(o=>o.x+o.w>-20);
  for(const c of coins)c.x-=speed*dt;
  coins=coins.filter(c=>c.x>-20);
- for(const p of particles){
-  p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=180*dt;p.life-=dt;
- }
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=180*dt;p.life-=dt}
  particles=particles.filter(p=>p.life>0);
-
  const px=rider.x+8*S,py=rider.y-2*S,pw=21*S,ph=17*S;
  for(const o of obstacles){
   if(o.type==='hole'){
@@ -279,24 +344,23 @@ function update(dt){
  if(Math.random()<dt*.12)coins.push({x:W+20,y:groundY-(65+Math.random()*45)*S,r:5*S});
  for(const c of coins){
   const dx=rider.x+16*S-c.x,dy=rider.y-5*S-c.y;
-  if(dx*dx+dy*dy<19*19*S*S){
-   c.x=-100;
-   distance+=10;
-   soundEffect('coin');
-  }
+  if(dx*dx+dy*dy<19*19*S*S){c.x=-100;distance+=10;soundEffect('coin')}
  }
+ if(stageBanner>0)stageBanner-=dt;
  $('distance').textContent=Math.floor(distance);
 }
 
 function draw(){
- ctx.clearRect(0,0,W,H);
- ctx.strokeStyle='#111';ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(0,groundY);ctx.lineTo(W,groundY);ctx.stroke();
- ctx.strokeStyle='#e8e8e8';ctx.lineWidth=1;
+ drawBackground();
+
+ // 地面の走行ライン
+ ctx.strokeStyle=stage===2?'#39eaff':stage===3?'#9a7cff':'rgba(255,255,255,.65)';
+ ctx.lineWidth=1.5;
  for(let i=0;i<9;i++){
   const x=((i*105-(elapsed*speed*.42)%105)+W)%W;
   ctx.beginPath();ctx.moveTo(x,groundY+9);ctx.lineTo(x+23,groundY+9);ctx.stroke();
  }
+
  for(const c of coins){
   ctx.fillStyle='#ffd928';ctx.strokeStyle='#111';ctx.lineWidth=1.5;
   ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -341,7 +405,8 @@ function draw(){
  }
  ctx.globalAlpha=1;
 
- const x=rider.x,y=rider.y,s=S,wr=7.5*S;
+ // 自転車とライダー
+ const x=rider.x,y=rider.y,wr=7.5*S;
  ctx.save();ctx.translate(x,y);
  const spin=elapsed*speed*.04;
  ctx.strokeStyle='#111';ctx.lineWidth=1.8*S;
@@ -366,7 +431,23 @@ function draw(){
  ctx.moveTo(18*S,-wr-18*S);ctx.lineTo(12*S,-wr-10*S);
  ctx.moveTo(18*S,-wr-18*S);ctx.lineTo(24*S,-wr-14*S);ctx.stroke();
  ctx.restore();
- ctx.fillStyle='#ffd928';ctx.fillRect(rider.x+11*S,groundY+14,7*S,3);
+
+ // ステージ切り替え演出
+ if(stageBanner>0&&state==='run'){
+  const alpha=Math.min(1,stageBanner*2);
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.fillStyle='rgba(0,0,0,.68)';
+  ctx.fillRect(0,H*.34,W,H*.19);
+  ctx.fillStyle='#ffd928';
+  ctx.textAlign='center';
+  ctx.font='1000 '+Math.round(25*S)+'px Arial';
+  ctx.fillText('STAGE '+(stage+1),W/2,H*.42);
+  ctx.fillStyle='#fff';
+  ctx.font='bold '+Math.round(13*S)+'px Arial';
+  ctx.fillText(stageNames[stage],W/2,H*.48);
+  ctx.restore();
+ }
 }
 
 function frame(t){
@@ -383,49 +464,35 @@ canvas.addEventListener('pointerdown',e=>{
  if(state==='run')jump();
 });
 
-/* START時に音声を起動する */
 $('start').addEventListener('click',()=>{
  initGameAudio();
  if(musicOn)startMusic();
-
  $('title').textContent='BEYOND RIDER';
- $('description').innerHTML='自転車は自動で走る！<br>画面タップでジャンプ。<br>マイクをONにすれば声でもジャンプ！<br>段差・穴・連続障害物を突破しよう。';
+ $('description').innerHTML='自転車は自動で走る！<br>画面タップでジャンプ。<br>マイクをONにすれば声でもジャンプ！<br>4つの世界を走り抜けよう！';
  $('start').textContent='START RIDE';
  reset();
 });
 
-/* ==========================
-   マイク音声ジャンプ
-   ゲームBGMとは別のAudioContext
-========================== */
+/* マイクジャンプ */
 let micAudioCtx=null,stream=null,analyser=null;
 let micOn=false,micRaf=0;
-let voiceDuration=0,quietDuration=0,lastMicFrame=0;
-let noiseFloor=.001;
+let voiceDuration=0,quietDuration=0,lastMicFrame=0,noiseFloor=.001;
 
 async function toggleMic(){
  if(micOn){stopMic();return}
  try{
   stream=await navigator.mediaDevices.getUserMedia({
-   audio:{
-    echoCancellation:false,
-    noiseSuppression:false,
-    autoGainControl:false
-   },
+   audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},
    video:false
   });
-  const AudioClass=window.AudioContext||window.webkitAudioContext;
-  micAudioCtx=new AudioClass();
+  const A=window.AudioContext||window.webkitAudioContext;
+  micAudioCtx=new A();
   await micAudioCtx.resume();
   const source=micAudioCtx.createMediaStreamSource(stream);
   analyser=micAudioCtx.createAnalyser();
-  analyser.fftSize=1024;
-  analyser.smoothingTimeConstant=0;
+  analyser.fftSize=1024;analyser.smoothingTimeConstant=0;
   source.connect(analyser);
-
-  micOn=true;
-  voiceDuration=0;quietDuration=0;lastMicFrame=0;
-  noiseFloor=.001;
+  micOn=true;voiceDuration=0;quietDuration=0;lastMicFrame=0;noiseFloor=.001;
   $('mic').textContent='🎙 VOICE JUMP : ON';
   $('mic').classList.add('active');
   $('micstatus').textContent='LISTENING';
@@ -435,7 +502,6 @@ async function toggleMic(){
   $('mic').textContent='🎙 MIC RETRY';
  }
 }
-
 function stopMic(){
  micOn=false;cancelAnimationFrame(micRaf);
  if(stream)stream.getTracks().forEach(t=>t.stop());
@@ -446,35 +512,23 @@ function stopMic(){
  $('micstatus').textContent='MIC OFF';
  $('micbar').style.width='0%';
 }
-
 function monitorMic(){
  if(!micOn||!analyser)return;
  const now=performance.now();
  const dt=lastMicFrame?Math.min(.05,(now-lastMicFrame)/1000):.016;
  lastMicFrame=now;
-
  const samples=new Float32Array(analyser.fftSize);
  analyser.getFloatTimeDomainData(samples);
  let sum=0;
  for(let i=0;i<samples.length;i++)sum+=samples[i]*samples[i];
  const rms=Math.sqrt(sum/samples.length);
-
  $('micbar').style.width=Math.min(100,rms*1200)+'%';
-
- if(rms<.018){
-  noiseFloor=noiseFloor*.98+rms*.02;
- }
- const threshold=Math.max(.0035,noiseFloor*2.0);
- const isVoice=rms>threshold;
-
+ if(rms<.018)noiseFloor=noiseFloor*.98+rms*.02;
+ const isVoice=rms>Math.max(.0035,noiseFloor*2);
  if(isVoice){
-  voiceDuration+=dt;
-  quietDuration=0;
+  voiceDuration+=dt;quietDuration=0;
   if(voiceDuration>=.045&&state==='run'&&rider.grounded){
-   if(jump()){
-    voiceDuration=0;
-    quietDuration=0;
-   }
+   if(jump()){voiceDuration=0;quietDuration=0}
   }
   $('micstatus').textContent='VOICE DETECTED';
  }else{
@@ -482,10 +536,8 @@ function monitorMic(){
   if(quietDuration>.18)voiceDuration=0;
   $('micstatus').textContent='LISTENING';
  }
-
  micRaf=requestAnimationFrame(monitorMic);
 }
-
 $('mic').addEventListener('click',toggleMic);
 })();
 </script>
