@@ -4,13 +4,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#fff">
 <title>BEYOND RIDER</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff;font-family:Arial,sans-serif;touch-action:manipulation}
 #app{position:relative;width:100vw;height:100dvh;max-width:1100px;margin:auto;overflow:hidden}
-canvas{display:block;width:100%;height:100%;touch-action:none}
+canvas{width:100%;height:100%;display:block;touch-action:none}
 #top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;display:flex;justify-content:space-between;pointer-events:none}
 .logo{font-size:17px;font-weight:1000;letter-spacing:.15em}
 .logo small{display:block;font-size:9px;letter-spacing:.25em;margin-top:3px}
@@ -21,8 +21,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #mic{pointer-events:auto;border:2px solid #111;background:#fff;border-radius:30px;padding:10px 14px;font-weight:900}
 #mic.active{background:#ffd928}
 #hint{font-size:10px;font-weight:bold;text-align:right;line-height:1.5}
-#micmeter{height:5px;width:90px;background:#eee;border:1px solid #111;margin-top:5px}
-#micbar{height:100%;width:0;background:#111}
+#micmeter{height:7px;width:100px;background:#eee;border:1px solid #111;margin-top:5px}
+#micbar{height:100%;width:0;background:#ffd928}
 #micstatus{text-align:right;font-size:9px;font-weight:bold;color:#777;margin-top:3px}
 #overlay{position:absolute;inset:0;background:#ffffffdf;display:flex;align-items:center;justify-content:center;padding:20px}
 .panel{width:min(390px,100%);padding:25px 20px;text-align:center;border:3px solid #111;background:white;box-shadow:7px 7px #111}
@@ -84,50 +84,34 @@ let state='ready',last=0,acc=0,elapsed=0;
 let distance=0,best=Number(localStorage.getItem('beyondRiderBest')||0);
 let speed=255,spawnIn=1,obstacles=[],particles=[],coins=[];
 $('best').textContent=best;
-
 const rider={x:0,y:0,vy:0,grounded:true};
 
 function reset(){
  state='run';elapsed=0;distance=0;speed=255;
  spawnIn=.8;obstacles=[];particles=[];coins=[];
- rider.x=W*.19;
- rider.y=groundY-19*S;
+ rider.x=W*.19;rider.y=groundY-19*S;
  rider.vy=0;rider.grounded=true;
  $('distance').textContent='0';
  $('overlay').style.display='none';
 }
-
 function jump(){
  if(state!=='run'||!rider.grounded)return false;
- rider.vy=-500*S;
- rider.grounded=false;
- for(let i=0;i<5;i++){
-  particles.push({
-   x:rider.x-5,y:groundY-3,
-   vx:-35-Math.random()*70,
-   vy:-Math.random()*65,life:.25
-  });
- }
+ rider.vy=-500*S;rider.grounded=false;
+ for(let i=0;i<5;i++)particles.push({
+  x:rider.x-5,y:groundY-3,
+  vx:-35-Math.random()*70,vy:-Math.random()*65,life:.25
+ });
  return true;
 }
-
 function spawnObstacle(){
  const r=Math.random();
- if(r<.17){
-  obstacles.push({type:'hole',x:W+30,w:(38+Math.random()*25)*S});
- }else if(r<.38){
-  obstacles.push({type:'step',x:W+30,w:30*S,h:(12+Math.random()*14)*S});
- }else if(r<.57){
-  obstacles.push({type:'block',x:W+30,w:20*S,h:(22+Math.random()*15)*S});
- }else if(r<.75){
-  obstacles.push({type:'double',x:W+30,w:49*S,h:23*S});
- }else if(r<.88){
-  obstacles.push({type:'bar',x:W+30,w:39*S});
- }else{
-  obstacles.push({type:'triple',x:W+30,w:65*S,h:18*S});
- }
+ if(r<.17)obstacles.push({type:'hole',x:W+30,w:(38+Math.random()*25)*S});
+ else if(r<.38)obstacles.push({type:'step',x:W+30,w:30*S,h:(12+Math.random()*14)*S});
+ else if(r<.57)obstacles.push({type:'block',x:W+30,w:20*S,h:(22+Math.random()*15)*S});
+ else if(r<.75)obstacles.push({type:'double',x:W+30,w:49*S,h:23*S});
+ else if(r<.88)obstacles.push({type:'bar',x:W+30,w:39*S});
+ else obstacles.push({type:'triple',x:W+30,w:65*S,h:18*S});
 }
-
 function gameOver(){
  state='over';
  best=Math.max(best,Math.floor(distance));
@@ -138,109 +122,76 @@ function gameOver(){
  $('start').textContent='TRY AGAIN';
  $('overlay').style.display='flex';
 }
-
 function update(dt){
  if(state!=='run')return;
- elapsed+=dt;
- distance+=speed*dt*.035;
+ elapsed+=dt;distance+=speed*dt*.035;
  speed=Math.min(410,255+elapsed*2.5);
-
- rider.vy+=1450*S*dt;
- rider.y+=rider.vy*dt;
+ rider.vy+=1450*S*dt;rider.y+=rider.vy*dt;
  const floor=groundY-19*S;
- if(rider.y>=floor){
-  rider.y=floor;rider.vy=0;rider.grounded=true;
- }
-
+ if(rider.y>=floor){rider.y=floor;rider.vy=0;rider.grounded=true}
  spawnIn-=dt;
  if(spawnIn<=0){
   spawnObstacle();
   spawnIn=Math.max(.78,1.35-Math.min(.42,elapsed*.006))+Math.random()*.48;
  }
-
  for(const o of obstacles)o.x-=speed*dt;
  obstacles=obstacles.filter(o=>o.x+o.w>-20);
-
  for(const c of coins)c.x-=speed*dt;
  coins=coins.filter(c=>c.x>-20);
-
  for(const p of particles){
-  p.x+=p.vx*dt;p.y+=p.vy*dt;
-  p.vy+=180*dt;p.life-=dt;
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=180*dt;p.life-=dt;
  }
  particles=particles.filter(p=>p.life>0);
 
- const px=rider.x+8*S;
- const py=rider.y-2*S;
- const pw=21*S,ph=17*S;
-
+ const px=rider.x+8*S,py=rider.y-2*S,pw=21*S,ph=17*S;
  for(const o of obstacles){
   if(o.type==='hole'){
-   const overlap=px+pw>o.x+4*S&&px<o.x+o.w-4*S;
-   if(overlap&&rider.y>=floor-2*S){gameOver();return}
+   if(px+pw>o.x+4*S&&px<o.x+o.w-4*S&&rider.y>=floor-2*S){gameOver();return}
   }else{
    let h=o.h,oy=groundY-h;
    if(o.type==='bar'){h=13*S;oy=groundY-32*S}
-   if(px+pw>o.x&&px<o.x+o.w&&py+ph>oy&&py<groundY){
-    gameOver();return;
-   }
+   if(px+pw>o.x&&px<o.x+o.w&&py+ph>oy&&py<groundY){gameOver();return}
   }
  }
-
- if(Math.random()<dt*.12){
-  coins.push({x:W+20,y:groundY-(65+Math.random()*45)*S,r:5*S});
- }
+ if(Math.random()<dt*.12)coins.push({x:W+20,y:groundY-(65+Math.random()*45)*S,r:5*S});
  for(const c of coins){
-  const dx=rider.x+16*S-c.x;
-  const dy=rider.y-5*S-c.y;
-  if(dx*dx+dy*dy<19*19*S*S){
-   c.x=-100;distance+=10;
-  }
+  const dx=rider.x+16*S-c.x,dy=rider.y-5*S-c.y;
+  if(dx*dx+dy*dy<19*19*S*S){c.x=-100;distance+=10}
  }
  $('distance').textContent=Math.floor(distance);
 }
-
 function draw(){
  ctx.clearRect(0,0,W,H);
-
  ctx.strokeStyle='#111';ctx.lineWidth=2;
  ctx.beginPath();ctx.moveTo(0,groundY);ctx.lineTo(W,groundY);ctx.stroke();
-
  ctx.strokeStyle='#e8e8e8';ctx.lineWidth=1;
  for(let i=0;i<9;i++){
   const x=((i*105-(elapsed*speed*.42)%105)+W)%W;
   ctx.beginPath();ctx.moveTo(x,groundY+9);ctx.lineTo(x+23,groundY+9);ctx.stroke();
  }
-
  for(const c of coins){
   ctx.fillStyle='#ffd928';ctx.strokeStyle='#111';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,Math.PI*2);
-  ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,Math.PI*2);ctx.fill();ctx.stroke();
  }
-
  for(const o of obstacles){
   if(o.type==='hole'){
    ctx.fillStyle='#111';ctx.fillRect(o.x,groundY-2,o.w,5);
    ctx.fillStyle='#fff';ctx.fillRect(o.x+4,groundY-1,o.w-8,3);
    ctx.strokeStyle='#111';ctx.lineWidth=1.5;
-   ctx.beginPath();
-   ctx.moveTo(o.x,groundY+1);ctx.lineTo(o.x+7,groundY+8);
-   ctx.moveTo(o.x+o.w,groundY+1);ctx.lineTo(o.x+o.w-7,groundY+8);
-   ctx.stroke();
+   ctx.beginPath();ctx.moveTo(o.x,groundY+1);ctx.lineTo(o.x+7,groundY+8);
+   ctx.moveTo(o.x+o.w,groundY+1);ctx.lineTo(o.x+o.w-7,groundY+8);ctx.stroke();
   }else if(o.type==='step'){
    ctx.fillStyle='#111';ctx.fillRect(o.x,groundY-o.h,o.w,o.h);
    ctx.fillStyle='#ffd928';ctx.fillRect(o.x,groundY-o.h,o.w,3*S);
   }else if(o.type==='double'){
-   const half=o.w*.39;
-   ctx.fillStyle='#111';
+   const half=o.w*.39;ctx.fillStyle='#111';
    ctx.fillRect(o.x,groundY-o.h,half,o.h);
    ctx.fillRect(o.x+o.w-half,groundY-o.h*.72,half,o.h*.72);
    ctx.fillStyle='#ffd928';
    ctx.fillRect(o.x,groundY-o.h,half,3*S);
    ctx.fillRect(o.x+o.w-half,groundY-o.h*.72,half,3*S);
   }else if(o.type==='bar'){
-   ctx.fillStyle='#111';
-   ctx.fillRect(o.x,groundY-32*S,o.w,5*S);
+   ctx.fillStyle='#111';ctx.fillRect(o.x,groundY-32*S,o.w,5*S);
    ctx.fillRect(o.x+4*S,groundY-27*S,4*S,13*S);
    ctx.fillRect(o.x+o.w-8*S,groundY-27*S,4*S,13*S);
   }else if(o.type==='triple'){
@@ -248,8 +199,7 @@ function draw(){
    for(let i=0;i<3;i++){
     const hh=o.h*(i===1?.75:1);
     ctx.fillRect(o.x+i*23*S,groundY-hh,15*S,hh);
-    ctx.fillStyle='#ffd928';
-    ctx.fillRect(o.x+i*23*S,groundY-hh,15*S,3*S);
+    ctx.fillStyle='#ffd928';ctx.fillRect(o.x+i*23*S,groundY-hh,15*S,3*S);
     ctx.fillStyle='#111';
    }
   }else{
@@ -257,67 +207,45 @@ function draw(){
    ctx.fillStyle='#ffd928';ctx.fillRect(o.x+3*S,groundY-o.h+4*S,4*S,4*S);
   }
  }
-
  for(const p of particles){
   ctx.globalAlpha=Math.max(0,p.life/.25);
   ctx.fillStyle='#111';ctx.fillRect(p.x,p.y,3,3);
  }
  ctx.globalAlpha=1;
 
- // 小さくした自転車キャラクター
  const x=rider.x,y=rider.y,s=S,wr=7.5*S;
  ctx.save();ctx.translate(x,y);
  const spin=elapsed*speed*.04;
-
  ctx.strokeStyle='#111';ctx.lineWidth=1.8*S;
  for(const wx of [5*S,27*S]){
   ctx.beginPath();ctx.arc(wx,-wr,wr,0,Math.PI*2);ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(wx,-wr);
-  ctx.lineTo(wx+Math.cos(spin)*wr,-wr+Math.sin(spin)*wr);
-  ctx.stroke();
+  ctx.beginPath();ctx.moveTo(wx,-wr);
+  ctx.lineTo(wx+Math.cos(spin)*wr,-wr+Math.sin(spin)*wr);ctx.stroke();
  }
-
- ctx.lineWidth=2*S;
- ctx.beginPath();
+ ctx.lineWidth=2*S;ctx.beginPath();
  ctx.moveTo(5*S,-wr);ctx.lineTo(14*S,-wr-8*S);
  ctx.lineTo(27*S,-wr);ctx.lineTo(5*S,-wr);
  ctx.moveTo(14*S,-wr-8*S);ctx.lineTo(20*S,-wr-1*S);
- ctx.moveTo(14*S,-wr-8*S);ctx.lineTo(11*S,-wr-13*S);
- ctx.stroke();
-
+ ctx.moveTo(14*S,-wr-8*S);ctx.lineTo(11*S,-wr-13*S);ctx.stroke();
  ctx.beginPath();
  ctx.moveTo(26*S,-wr-1*S);ctx.lineTo(29*S,-wr-6*S);
- ctx.moveTo(9*S,-wr-13*S);ctx.lineTo(15*S,-wr-13*S);
- ctx.stroke();
-
- ctx.lineWidth=2.2*S;
- ctx.beginPath();
+ ctx.moveTo(9*S,-wr-13*S);ctx.lineTo(15*S,-wr-13*S);ctx.stroke();
+ ctx.lineWidth=2.2*S;ctx.beginPath();
  ctx.moveTo(14*S,-wr-9*S);ctx.lineTo(18*S,-wr-20*S);
- ctx.lineTo(24*S,-wr-10*S);
- ctx.stroke();
-
- ctx.beginPath();
- ctx.arc(19*S,-wr-24*S,3.5*S,0,Math.PI*2);
- ctx.stroke();
-
+ ctx.lineTo(24*S,-wr-10*S);ctx.stroke();
+ ctx.beginPath();ctx.arc(19*S,-wr-24*S,3.5*S,0,Math.PI*2);ctx.stroke();
  ctx.beginPath();
  ctx.moveTo(18*S,-wr-18*S);ctx.lineTo(12*S,-wr-10*S);
- ctx.moveTo(18*S,-wr-18*S);ctx.lineTo(24*S,-wr-14*S);
- ctx.stroke();
+ ctx.moveTo(18*S,-wr-18*S);ctx.lineTo(24*S,-wr-14*S);ctx.stroke();
  ctx.restore();
-
- ctx.fillStyle='#ffd928';
- ctx.fillRect(rider.x+11*S,groundY+14,7*S,3);
+ ctx.fillStyle='#ffd928';ctx.fillRect(rider.x+11*S,groundY+14,7*S,3);
 }
-
 function frame(t){
  if(!last)last=t;
  let dt=Math.min(.04,(t-last)/1000);
  last=t;acc+=dt;
  while(acc>=STEP){update(STEP);acc-=STEP}
- draw();
- requestAnimationFrame(frame);
+ draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
@@ -325,7 +253,6 @@ canvas.addEventListener('pointerdown',e=>{
  e.preventDefault();
  if(state==='run')jump();
 });
-
 $('start').addEventListener('click',()=>{
  $('title').textContent='BEYOND RIDER';
  $('description').innerHTML='自転車は自動で走る！<br>画面タップでジャンプ。<br>マイクをONにすれば声でもジャンプ！<br>段差・穴・連続障害物を突破しよう。';
@@ -333,114 +260,103 @@ $('start').addEventListener('click',()=>{
  reset();
 });
 
-/* マイク処理 */
+/* 音声ジャンプ：シンプルな音量判定 */
 let audioCtx=null,stream=null,analyser=null;
 let micOn=false,micRaf=0;
-let voiceTriggered=false,voiceDuration=0,lastMicFrame=0;
-let noiseFloor=.0015;
+let voiceDuration=0,quietDuration=0,lastMicFrame=0;
+let noiseFloor=.001;
 
 async function toggleMic(){
  if(micOn){stopMic();return}
  try{
   stream=await navigator.mediaDevices.getUserMedia({
    audio:{
-    echoCancellation:true,
-    noiseSuppression:true,
-    autoGainControl:true
-   },video:false
+    echoCancellation:false,
+    noiseSuppression:false,
+    autoGainControl:false
+   },
+   video:false
   });
-
   audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state==='suspended')await audioCtx.resume();
-
+  await audioCtx.resume();
   const source=audioCtx.createMediaStreamSource(stream);
-  const hp=audioCtx.createBiquadFilter();
-  hp.type='highpass';hp.frequency.value=115;
-  const lp=audioCtx.createBiquadFilter();
-  lp.type='lowpass';lp.frequency.value=3800;
-
   analyser=audioCtx.createAnalyser();
-  analyser.fftSize=2048;
-  analyser.smoothingTimeConstant=.12;
-
-  source.connect(hp);hp.connect(lp);lp.connect(analyser);
+  analyser.fftSize=1024;
+  analyser.smoothingTimeConstant=0;
+  source.connect(analyser);
 
   micOn=true;
-  voiceTriggered=false;voiceDuration=0;
-  lastMicFrame=0;noiseFloor=.0015;
-
+  voiceDuration=0;quietDuration=0;lastMicFrame=0;
+  noiseFloor=.001;
   $('mic').textContent='🎙 VOICE JUMP : ON';
   $('mic').classList.add('active');
-  $('micstatus').textContent='MIC READY';
+  $('micstatus').textContent='LISTENING';
   monitorMic();
-
  }catch(err){
   $('micstatus').textContent='MIC PERMISSION NEEDED';
   $('mic').textContent='🎙 MIC RETRY';
  }
 }
-
 function stopMic(){
- micOn=false;
- cancelAnimationFrame(micRaf);
+ micOn=false;cancelAnimationFrame(micRaf);
  if(stream)stream.getTracks().forEach(t=>t.stop());
  if(audioCtx)audioCtx.close();
  stream=null;audioCtx=null;analyser=null;
-
  $('mic').textContent='🎙 VOICE JUMP : OFF';
  $('mic').classList.remove('active');
  $('micstatus').textContent='MIC OFF';
  $('micbar').style.width='0%';
 }
-
 function monitorMic(){
  if(!micOn||!analyser)return;
-
  const now=performance.now();
- const dt=lastMicFrame?Math.min(.05,(now-lastMicFrame)/1000):1/60;
+ const dt=lastMicFrame?Math.min(.05,(now-lastMicFrame)/1000):.016;
  lastMicFrame=now;
 
- const data=new Float32Array(analyser.fftSize);
- analyser.getFloatTimeDomainData(data);
-
+ const samples=new Float32Array(analyser.fftSize);
+ analyser.getFloatTimeDomainData(samples);
  let sum=0,peak=0;
- for(let i=0;i<data.length;i++){
-  const a=Math.abs(data[i]);
-  sum+=data[i]*data[i];
+ for(let i=0;i<samples.length;i++){
+  const a=Math.abs(samples[i]);
+  sum+=samples[i]*samples[i];
   if(a>peak)peak=a;
  }
- const rms=Math.sqrt(sum/data.length);
+ const rms=Math.sqrt(sum/samples.length);
 
- $('micbar').style.width=Math.min(100,rms*850)+'%';
+ // 音量メーター
+ $('micbar').style.width=Math.min(100,rms*1200)+'%';
 
- if(rms<.025){
-  noiseFloor=noiseFloor*.985+rms*.015;
+ // 静かな間だけ環境音の基準を更新
+ if(rms<.018){
+  noiseFloor=noiseFloor*.98+rms*.02;
  }
 
- const threshold=Math.max(.006,noiseFloor*2.25);
- const candidate=rms>threshold&&peak>.025;
+ // 小さな声にも反応するように設定
+ const threshold=Math.max(.0035,noiseFloor*2.0);
+ const isVoice=rms>threshold;
 
- if(candidate){
+ if(isVoice){
   voiceDuration+=dt;
+  quietDuration=0;
 
-  // 発声が一定時間続いたら1回ジャンプ
-  if(voiceDuration>=.055&&!voiceTriggered){
-   if(state==='run'&&rider.grounded){
-    if(jump())voiceTriggered=true;
-   }else{
-    // 空中やゲーム停止中の声で連続ジャンプしない
-    voiceTriggered=true;
+  // 連続した声を一定時間検知したら一度だけジャンプ
+  if(voiceDuration>=.045&&state==='run'&&rider.grounded){
+   if(jump()){
+    voiceDuration=0;
+    quietDuration=0;
    }
   }
+  $('micstatus').textContent='VOICE DETECTED';
  }else{
-  voiceDuration=0;
-  voiceTriggered=false;
+  quietDuration+=dt;
+  if(quietDuration>.18){
+   voiceDuration=0;
+  }
+  $('micstatus').textContent='LISTENING';
  }
 
- $('micstatus').textContent=candidate?'VOICE DETECTED':'LISTENING';
  micRaf=requestAnimationFrame(monitorMic);
 }
-
 $('mic').addEventListener('click',toggleMic);
 })();
 </script>
