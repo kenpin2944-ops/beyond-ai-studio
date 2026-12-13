@@ -1,0 +1,296 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Monster Friend</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{
+ background:radial-gradient(ellipse at 50% 40%,#7761a5 0%,#34264f 65%,#171329 100%);
+ font-family:sans-serif;color:white;
+}
+#scene{
+ height:100dvh;width:100%;
+ display:flex;align-items:center;justify-content:center;
+ position:relative;overflow:hidden;
+}
+.glow{
+ position:absolute;width:85vw;height:85vw;max-width:480px;max-height:480px;
+ border-radius:50%;
+ background:radial-gradient(circle,#d9b9ff44,transparent 68%);
+}
+#character{
+ width:min(94vw,500px);
+ height:auto;
+ position:relative;
+ z-index:2;
+ overflow:visible;
+ animation:float 3.2s ease-in-out infinite;
+ filter:drop-shadow(0 25px 22px #100a2b66);
+}
+@keyframes float{
+ 0%,100%{transform:translateY(5px) rotate(-1deg)}
+ 50%{transform:translateY(-15px) rotate(1deg)}
+}
+.eye{transform-box:fill-box;transform-origin:center}
+#mouthOpen{opacity:0}
+#character.talking #mouthOpen{opacity:1}
+#character.talking #mouthClosed{opacity:0}
+#character.talking #mouthOpen{animation:mouth .18s infinite alternate}
+@keyframes mouth{
+ from{transform:scaleY(.5)}
+ to{transform:scaleY(1.15)}
+}
+#character.listening{filter:drop-shadow(0 0 25px #f4d8ff)}
+#character.listening .ear{animation:ear .5s infinite alternate}
+@keyframes ear{to{transform:rotate(7deg)}}
+#status{
+ position:absolute;bottom:7%;left:0;width:100%;
+ text-align:center;color:#f3eaff;
+ font-size:14px;letter-spacing:1px;
+ text-shadow:0 2px 8px #171329;
+ z-index:3;padding:0 15px;
+}
+#start{
+ position:absolute;inset:0;z-index:5;
+ background:#171329bb;
+ display:flex;align-items:center;justify-content:center;
+ flex-direction:column;gap:12px;
+ text-align:center;padding:25px;
+}
+#start button{
+ border:0;border-radius:50px;padding:17px 34px;
+ background:linear-gradient(135deg,#ffb8e1,#c6a5ff);
+ color:#39264d;font-size:19px;font-weight:bold;
+ box-shadow:0 8px 30px #0004;
+}
+#start p{line-height:1.7;font-size:14px;color:#f2e8ff}
+#start.hidden{display:none}
+</style>
+</head>
+<body>
+<div id="scene">
+ <div class="glow"></div>
+
+ <svg id="character" viewBox="0 0 420 470" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+   <radialGradient id="fur" cx="35%" cy="22%" r="80%">
+    <stop offset="0%" stop-color="#fff4ff"/>
+    <stop offset="38%" stop-color="#e8caff"/>
+    <stop offset="75%" stop-color="#b58be5"/>
+    <stop offset="100%" stop-color="#805bb9"/>
+   </radialGradient>
+   <linearGradient id="horn" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#fff4fa"/>
+    <stop offset="1" stop-color="#d99bdf"/>
+   </linearGradient>
+   <radialGradient id="belly">
+    <stop stop-color="#fff5f1"/>
+    <stop offset="1" stop-color="#f5c9e7"/>
+   </radialGradient>
+   <filter id="soft">
+    <feGaussianBlur stdDeviation="5"/>
+   </filter>
+  </defs>
+
+  <!-- shadow -->
+  <ellipse cx="210" cy="430" rx="115" ry="17" fill="#160d2e" opacity=".35" filter="url(#soft)"/>
+
+  <!-- ears -->
+  <g class="ear">
+   <path d="M91 172 Q28 130 48 62 Q112 77 135 145Z" fill="url(#fur)" stroke="#a77bd0" stroke-width="5"/>
+   <path d="M83 131 Q59 98 61 82 Q93 97 111 143Z" fill="#edb6df"/>
+  </g>
+  <g class="ear">
+   <path d="M329 172 Q392 130 372 62 Q308 77 285 145Z" fill="url(#fur)" stroke="#a77bd0" stroke-width="5"/>
+   <path d="M337 131 Q361 98 359 82 Q327 97 309 143Z" fill="#edb6df"/>
+  </g>
+
+  <!-- horns -->
+  <path d="M135 100 Q115 32 155 17 Q168 60 163 105Z" fill="url(#horn)" stroke="#b68bd2" stroke-width="4"/>
+  <path d="M285 100 Q305 32 265 17 Q252 60 257 105Z" fill="url(#horn)" stroke="#b68bd2" stroke-width="4"/>
+
+  <!-- body -->
+  <path d="M78 235 Q72 125 210 111 Q348 125 342 235 L365 360 Q354 423 280 423 L140 423 Q66 423 55 360Z"
+   fill="url(#fur)" stroke="#a47acb" stroke-width="5"/>
+
+  <!-- fluffy tufts -->
+  <g fill="#f5e3ff" opacity=".85">
+   <circle cx="102" cy="202" r="17"/><circle cx="318" cy="202" r="17"/>
+   <circle cx="92" cy="250" r="13"/><circle cx="328" cy="250" r="13"/>
+   <circle cx="119" cy="154" r="12"/><circle cx="301" cy="154" r="12"/>
+  </g>
+
+  <!-- belly -->
+  <ellipse cx="210" cy="337" rx="83" ry="68" fill="url(#belly)" opacity=".95"/>
+
+  <!-- eyes -->
+  <g class="eye">
+   <ellipse cx="151" cy="240" rx="19" ry="28" fill="#38264d"/>
+   <ellipse cx="157" cy="231" rx="7" ry="9" fill="white"/>
+   <circle cx="143" cy="252" r="3.5" fill="#d9b9ff"/>
+  </g>
+  <g class="eye">
+   <ellipse cx="269" cy="240" rx="19" ry="28" fill="#38264d"/>
+   <ellipse cx="275" cy="231" rx="7" ry="9" fill="white"/>
+   <circle cx="261" cy="252" r="3.5" fill="#d9b9ff"/>
+  </g>
+
+  <!-- cheeks -->
+  <ellipse cx="112" cy="284" rx="24" ry="12" fill="#ff9dc9" opacity=".75"/>
+  <ellipse cx="308" cy="284" rx="24" ry="12" fill="#ff9dc9" opacity=".75"/>
+
+  <!-- mouth -->
+  <path id="mouthClosed" d="M190 288 Q210 306 230 288" fill="none" stroke="#75436f" stroke-width="7" stroke-linecap="round"/>
+  <g id="mouthOpen">
+   <ellipse cx="210" cy="292" rx="18" ry="17" fill="#713b69"/>
+   <ellipse cx="210" cy="301" rx="10" ry="5" fill="#ff9dc9"/>
+  </g>
+
+  <!-- tiny arms -->
+  <path d="M79 310 Q28 319 51 355 Q70 371 94 342" fill="url(#fur)" stroke="#a47acb" stroke-width="4"/>
+  <path d="M341 310 Q392 319 369 355 Q350 371 326 342" fill="url(#fur)" stroke="#a47acb" stroke-width="4"/>
+
+  <!-- feet -->
+  <ellipse cx="143" cy="412" rx="43" ry="20" fill="#b58be5"/>
+  <ellipse cx="277" cy="412" rx="43" ry="20" fill="#b58be5"/>
+
+  <!-- sparkle -->
+  <g fill="#fff4ff">
+   <path d="M56 190 L62 207 L79 213 L62 219 L56 237 L50 219 L33 213 L50 207Z"/>
+   <path d="M359 183 L364 196 L377 201 L364 206 L359 219 L354 206 L341 201 L354 196Z"/>
+  </g>
+ </svg>
+
+ <div id="status">ぼくとお話ししよう！</div>
+
+ <div id="start">
+  <div style="font-size:42px">👾</div>
+  <p>モンスターに話しかけてみよう！<br>最初にタップしてマイクを使えるようにしてね。</p>
+  <button id="startButton">お話しスタート！</button>
+ </div>
+</div>
+
+<script>
+const character=document.getElementById("character");
+const statusText=document.getElementById("status");
+const startScreen=document.getElementById("start");
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+let active=false;
+let speaking=false;
+let recognition=null;
+let restartTimer=null;
+
+function say(text){
+ if(!active)return;
+ speaking=true;
+ character.classList.remove("listening");
+ character.classList.add("talking");
+ statusText.textContent=text;
+ speechSynthesis.cancel();
+
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang="ja-JP";
+ u.rate=.95;
+ u.pitch=1.2;
+ const voices=speechSynthesis.getVoices();
+ const ja=voices.find(v=>v.lang.toLowerCase().startsWith("ja"));
+ if(ja)u.voice=ja;
+
+ u.onend=()=>{
+  speaking=false;
+  character.classList.remove("talking");
+  if(active)startListening();
+ };
+ u.onerror=()=>{
+  speaking=false;
+  character.classList.remove("talking");
+  statusText.textContent="もう一度お話ししてね！";
+  if(active)startListening();
+ };
+ speechSynthesis.speak(u);
+}
+
+function reply(text){
+ const t=text.toLowerCase();
+ if(/こんにちは|おはよう|こんばんは|やっほ/.test(t))return "こんにちはー！会えてうれしいよ！";
+ if(/名前|なまえ/.test(t))return "ぼくの名前は、ふわふわモンスターだよ！";
+ if(/好き|すき/.test(t))return "ぼくは楽しいことが大好き！きみは何が好き？";
+ if(/ありがとう|ありがと/.test(t))return "どういたしまして！えへへ！";
+ if(/かわいい|可愛い/.test(t))return "ほんと？うれしいなー！";
+ if(/遊ぼ|あそぼ|ゲーム/.test(t))return "やったー！一緒に遊ぼう！";
+ if(/眠い|ねむい|寝る/.test(t))return "ゆっくり休んでね！";
+ if(/ばいばい|またね/.test(t))return "また遊ぼうね！ばいばーい！";
+ if(/元気/.test(t))return "ぼくは元気いっぱいだよ！";
+ const answers=[
+  "そうなんだー！もっと聞かせて！",
+  "えー！それはすごいね！",
+  "うんうん！ぼくもそう思うよ！",
+  "なるほどー！それでそれで？",
+  "わあ！きみとお話しするの楽しい！"
+ ];
+ return answers[Math.floor(Math.random()*answers.length)];
+}
+
+function startListening(){
+ if(!active||speaking)return;
+ if(!SpeechRecognition){
+  statusText.textContent="このブラウザでは音声認識が使えないみたい。";
+  active=false;return;
+ }
+ try{
+  recognition=new SpeechRecognition();
+  recognition.lang="ja-JP";
+  recognition.continuous=false;
+  recognition.interimResults=false;
+  let heard="";
+  recognition.onstart=()=>{
+   character.classList.add("listening");
+   statusText.textContent="聞いてるよ！お話ししてね！";
+  };
+  recognition.onresult=e=>{
+   heard=e.results[0][0].transcript.trim();
+  };
+  recognition.onerror=e=>{
+   character.classList.remove("listening");
+   if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+    active=false;
+    statusText.textContent="マイクの使用を許可してね。";
+   }
+  };
+  recognition.onend=()=>{
+   character.classList.remove("listening");
+   if(!active||speaking)return;
+   if(heard){
+    statusText.textContent="「"+heard+"」";
+    setTimeout(()=>say(reply(heard)),400);
+   }else{
+    statusText.textContent="もう一度お話ししてね！";
+    clearTimeout(restartTimer);
+    restartTimer=setTimeout(startListening,900);
+   }
+  };
+  recognition.start();
+ }catch(e){
+  statusText.textContent="マイクを開始できなかったよ。";
+ }
+}
+
+document.getElementById("startButton").addEventListener("click",()=>{
+ if(!SpeechRecognition){
+  statusText.textContent="このSafariでは音声認識が使えないみたい。";
+  startScreen.classList.add("hidden");
+  return;
+ }
+ active=true;
+ startScreen.classList.add("hidden");
+ statusText.textContent="わーい！お話ししよう！";
+ startListening();
+});
+</script>
+</body>
+</html>
