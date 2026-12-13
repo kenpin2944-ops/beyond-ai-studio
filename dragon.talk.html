@@ -4,571 +4,381 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BEYOND DRAGON - TALKING AWAKENING</title>
+<title>BEYOND Fuwafuwa Friend</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#03040b;color:#fff;font-family:Arial,"Noto Sans JP",sans-serif}
-canvas{position:absolute;inset:0;width:100%;height:100%}
-#ui{position:absolute;z-index:5;top:10px;left:12px;right:12px;pointer-events:none}
-.logo{text-align:center;font-weight:1000;letter-spacing:4px;font-size:19px;text-shadow:0 0 15px #08cfff}
-.sub{text-align:center;font-size:10px;letter-spacing:3px;color:#7ddcff;margin-top:3px}
-.panel{margin-top:10px;background:#080d1cdd;border:1px solid #28618a;border-radius:13px;padding:10px;pointer-events:auto;box-shadow:0 0 20px #006aff22}
-#status{text-align:center;font-size:12px;color:#8eeaff;min-height:18px}
-button{border:1px solid #65dfff;background:linear-gradient(120deg,#0754a0,#10244f);color:white;border-radius:9px;padding:11px;font-weight:bold;font-size:14px}
-button:active{transform:scale(.97)}
-#talk{width:100%;font-size:16px;background:linear-gradient(120deg,#087ac7,#5635a8);padding:13px}
-#textrow{display:flex;gap:6px;margin-top:8px}
-#message{flex:1;min-width:0;background:#10182c;border:1px solid #42668c;border-radius:8px;color:white;padding:10px;font-size:14px}
-#send{width:75px}
-#bottom{position:absolute;z-index:5;bottom:12px;left:12px;right:12px;text-align:center;pointer-events:none}
-#reply{display:inline-block;max-width:100%;background:#0b1428eF;border:1px solid #438ac4;border-radius:15px;padding:12px 17px;font-size:14px;line-height:1.5;box-shadow:0 0 22px #087bff33}
-#hint{font-size:10px;color:#8da7c8;margin-top:7px}
-#flash{position:absolute;inset:0;background:#b9f4ff;opacity:0;pointer-events:none;z-index:4}
+body{
+ margin:0;min-height:100vh;color:#514b69;
+ font-family:system-ui,sans-serif;text-align:center;
+ background:linear-gradient(160deg,#d9f4ff,#f9e6f5,#fff1db);
+}
+header{padding:20px 10px 5px}
+h1{margin:0;color:#8068ad;font-size:25px;letter-spacing:2px}
+.sub{font-size:10px;letter-spacing:3px;color:#a18cb8}
+#stage{
+ height:340px;max-width:480px;margin:auto;position:relative;
+}
+canvas{width:100%;height:100%;display:block}
+#status{
+ position:absolute;bottom:5px;left:0;right:0;
+ font-size:13px;color:#8068ad;font-weight:bold;
+}
+.panel{
+ width:92%;max-width:460px;margin:12px auto;
+ padding:15px;background:#ffffffd9;border-radius:22px;
+ box-shadow:0 8px 25px #a88cb633;
+}
+#conversation{
+ height:125px;overflow-y:auto;text-align:left;
+ background:#faf7ff;border-radius:14px;padding:9px;
+ font-size:14px;line-height:1.5;
+}
+.msg{padding:8px 11px;margin:5px 0;border-radius:12px;overflow-wrap:anywhere}
+.user{background:#e2f2ff;color:#45698b}
+.friend{background:#f4e7ff;color:#795a91}
+button{
+ border:0;border-radius:16px;padding:14px;
+ font-size:15px;font-weight:bold;cursor:pointer;
+}
+#mic{
+ width:100%;margin-top:12px;color:white;
+ background:linear-gradient(120deg,#a78be8,#7ebce8);
+ box-shadow:0 5px 12px #a58ed655;
+}
+#mic.listening{background:linear-gradient(120deg,#f28cb6,#d77cb5)}
+#send{width:100%;margin-top:8px;background:#eee5fa;color:#765c9a}
+input{
+ width:100%;padding:14px;margin-top:10px;
+ border:2px solid #eadcf8;border-radius:14px;
+ background:white;font-size:16px;outline:none;
+}
+.small{font-size:11px;color:#9a8bab;line-height:1.6;margin-top:10px}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="flash"></div>
+<header>
+<h1>ふわふわフレンド</h1>
+<div class="sub">BEYOND LITTLE FRIEND</div>
+</header>
 
-<div id="ui">
- <div class="logo">BEYOND DRAGON</div>
- <div class="sub">TALKING AWAKENING</div>
- <div class="panel">
-  <div id="status">眠れる竜が目を覚ます…</div>
-  <button id="talk">⚡ ドラゴンと話す</button>
-  <div id="textrow">
-   <input id="message" placeholder="文字でも話しかけられるよ">
-   <button id="send">送信</button>
-  </div>
- </div>
+<div id="stage">
+<canvas id="pet"></canvas>
+<div id="status">こんにちは！お話ししよう！</div>
 </div>
 
-<div id="bottom">
- <div id="reply">「我が名はゼノス。お前の声を聞かせてみろ。」</div>
- <div id="hint">マイクが使えない場合は文字入力で会話できるよ</div>
+<div class="panel">
+<div id="conversation">
+ <div class="msg friend">やっほー！ぼくとお話ししてね！🐾</div>
+</div>
+<button id="mic">🎤 お話しする</button>
+<input id="input" placeholder="ここに文字を入力してね">
+<button id="send">💗 お返事する</button>
+<div class="small">
+マイクを許可してね。声を認識できない場合は文字でも遊べるよ。
+</div>
 </div>
 
 <script>
-const canvas=document.getElementById("game");
+const canvas=document.getElementById("pet");
 const ctx=canvas.getContext("2d");
-const statusEl=document.getElementById("status");
-const replyEl=document.getElementById("reply");
-const messageEl=document.getElementById("message");
-const flash=document.getElementById("flash");
+const status=document.getElementById("status");
+const mic=document.getElementById("mic");
+const input=document.getElementById("input");
+const conversation=document.getElementById("conversation");
 
-let W,H,D;
-function resize(){
- D=Math.min(devicePixelRatio||1,2);
- W=innerWidth;H=innerHeight;
- canvas.width=W*D;canvas.height=H*D;
- ctx.setTransform(D,0,0,D,0,0);
-}
-addEventListener("resize",resize);resize();
-
-let recognition=null;
-let listening=false;
-let speaking=false;
+let W=0,H=0,t=0;
+let speaking=false,listening=false;
+let blink=0,blinkTimer=0;
 let mouth=0;
-let energy=0;
-let shake=0;
-let attack=0;
-let attackType=0;
-let particles=[];
-let lightning=[];
-let magic=[];
-let stars=[];
-let time=0;
-let mood="normal";
-let currentReply="";
-let lastSpeech="";
-let talkButton=document.getElementById("talk");
 
-const dragon={
- name:"ゼノス",
- color:"#087acb",
- eye:"#ff294e",
- level:1
-};
+function resize(){
+ const r=canvas.getBoundingClientRect();
+ const d=Math.min(devicePixelRatio||1,2);
+ canvas.width=r.width*d;
+ canvas.height=r.height*d;
+ W=r.width;H=r.height;
+ ctx.setTransform(d,0,0,d,0,0);
+}
+window.addEventListener("resize",resize);
+resize();
 
-function rand(a,b){return Math.random()*(b-a)+a}
-function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function rounded(x,y,w,h,r,color){
+ ctx.fillStyle=color;
+ ctx.beginPath();
+ ctx.roundRect(x,y,w,h,r);
+ ctx.fill();
+}
+
+function draw(){
+ t+=0.035;
+ ctx.clearRect(0,0,W,H);
+ const cx=W/2;
+ const bob=Math.sin(t*2)*5;
+ const cy=160+bob;
+
+ // 背景のキラキラ
+ for(let i=0;i<16;i++){
+  const x=(i*79+Math.sin(t+i)*15)%W;
+  const y=(i*53+Math.cos(t*.8+i)*12)%H;
+  ctx.fillStyle=i%2?"#ffffffaa":"#f5c9ee99";
+  ctx.beginPath();
+  ctx.arc(x,y,2+(i%3),0,Math.PI*2);
+  ctx.fill();
+ }
+
+ ctx.save();
+ ctx.translate(cx,cy);
+
+ // 影
+ ctx.fillStyle="#aa91bb33";
+ ctx.beginPath();
+ ctx.ellipse(0,105,75,13,0,0,Math.PI*2);
+ ctx.fill();
+
+ // 耳
+ for(let s of [-1,1]){
+  ctx.save();
+  ctx.rotate(s*(.12+Math.sin(t*2)*.04));
+  ctx.fillStyle="#fff4ed";
+  ctx.beginPath();
+  ctx.ellipse(s*48,-68,24,43,s*.28,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="#f7b9cf";
+  ctx.beginPath();
+  ctx.ellipse(s*48,-70,12,27,s*.28,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+ }
+
+ // 体
+ const body=ctx.createRadialGradient(-22,-35,5,0,0,110);
+ body.addColorStop(0,"#ffffff");
+ body.addColorStop(.7,"#fff9f4");
+ body.addColorStop(1,"#e8d9f5");
+ ctx.fillStyle=body;
+ ctx.shadowColor="#b99ad5";
+ ctx.shadowBlur=20;
+ ctx.beginPath();
+ ctx.ellipse(0,0,83,91,0,0,Math.PI*2);
+ ctx.fill();
+ ctx.shadowBlur=0;
+
+ // ほっぺ
+ for(let s of [-1,1]){
+  ctx.fillStyle="#f6a8c4aa";
+  ctx.beginPath();
+  ctx.ellipse(s*51,23,13,8,0,0,Math.PI*2);
+  ctx.fill();
+ }
+
+ // 目
+ blinkTimer++;
+ if(blinkTimer>130){
+  blink=1;
+  if(blinkTimer>137){blink=0;blinkTimer=0}
+ }
+ for(let s of [-1,1]){
+  ctx.fillStyle="#51435e";
+  ctx.beginPath();
+  if(blink){
+   ctx.ellipse(s*29,-15,8,1.5,0,0,Math.PI*2);
+  }else{
+   ctx.ellipse(s*29,-15,8,12,0,0,Math.PI*2);
+  }
+  ctx.fill();
+  if(!blink){
+   ctx.fillStyle="white";
+   ctx.beginPath();
+   ctx.arc(s*29-2,-20,3,0,Math.PI*2);
+   ctx.fill();
+  }
+ }
+
+ // 口
+ ctx.fillStyle="#b76f91";
+ ctx.beginPath();
+ ctx.ellipse(0,22,7,3+(speaking?mouth:0),0,0,Math.PI*2);
+ ctx.fill();
+
+ // 小さな前足
+ for(let s of [-1,1]){
+  ctx.fillStyle="#f7e9ed";
+  ctx.beginPath();
+  ctx.ellipse(s*49,73,17,12,s*.2,0,Math.PI*2);
+  ctx.fill();
+ }
+
+ // 頭の飾り
+ ctx.fillStyle="#e9b6dc";
+ ctx.beginPath();
+ ctx.arc(0,-84,10,0,Math.PI*2);
+ ctx.fill();
+ ctx.fillStyle="#fff";
+ ctx.beginPath();
+ ctx.arc(-3,-87,3,0,Math.PI*2);
+ ctx.fill();
+
+ // 話している時の音符
+ if(speaking){
+  ctx.fillStyle="#b28ce2";
+  ctx.font="bold 22px sans-serif";
+  ctx.fillText("♪",72,-65-Math.sin(t*5)*8);
+  ctx.fillText("♫",-90,-40-Math.cos(t*5)*8);
+ }
+
+ ctx.restore();
+ mouth=speaking?Math.abs(Math.sin(t*12))*10:0;
+ requestAnimationFrame(draw);
+}
+draw();
+
+function addMessage(type,text){
+ const div=document.createElement("div");
+ div.className="msg "+(type==="user"?"user":"friend");
+ div.textContent=(type==="user"?"あなた：":"ふわふわ：")+text;
+ conversation.appendChild(div);
+ conversation.scrollTop=conversation.scrollHeight;
+}
 
 function speak(text){
- if(!("speechSynthesis" in window)){
-  replyEl.textContent=text;
+ if(!window.speechSynthesis){
+  status.textContent="音声読み上げに対応していないよ";
   return;
  }
  speechSynthesis.cancel();
- const utter=new SpeechSynthesisUtterance(text);
- utter.lang="ja-JP";
- utter.rate=0.92;
- utter.pitch=0.78;
- utter.volume=1;
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang="ja-JP";
+ u.rate=1.0;
+ u.pitch=1.25;
+ u.volume=1;
 
  const voices=speechSynthesis.getVoices();
- const jp=voices.find(v=>v.lang==="ja-JP");
- if(jp)utter.voice=jp;
+ const v=voices.find(x=>x.lang==="ja-JP")||voices.find(x=>x.lang.startsWith("ja"));
+ if(v)u.voice=v;
 
- utter.onstart=()=>{
+ u.onstart=()=>{
   speaking=true;
-  mood="talk";
-  statusEl.textContent="ゼノスが話している…";
+  status.textContent="おしゃべりしているよ！";
  };
- utter.onend=()=>{
+ u.onend=()=>{
   speaking=false;
-  mood="normal";
-  statusEl.textContent="会話待機中";
+  status.textContent="次はなにをお話しする？";
  };
- speechSynthesis.speak(utter);
+ u.onerror=()=>{
+  speaking=false;
+  status.textContent="声が出せなかったよ";
+ };
+ speechSynthesis.speak(u);
 }
 
-function say(text,type=0){
- currentReply=text;
- replyEl.textContent="「"+text+"」";
- attackType=type;
- attack=1;
- energy=1;
- shake=type===3?13:5;
- flash.style.opacity=type===3?.7:.25;
- setTimeout(()=>flash.style.opacity=0,130);
- createMagic(type);
- speak(text);
-}
+function answer(text){
+ const q=text.toLowerCase();
+ let a;
 
-function createMagic(type){
- const x=W/2,y=H*.51;
- const colors=[
-  ["#42dfff","#167aff","#ffffff"],
-  ["#ff4d35","#ffb13b","#fff"],
-  ["#b76aff","#6a3bff","#fff"],
-  ["#e8ffff","#5ceaff","#fff"],
-  ["#ff234c","#8a001f","#fff"]
- ];
- const palette=colors[type%colors.length];
-
- for(let i=0;i<110;i++){
-  const a=rand(0,Math.PI*2);
-  const v=rand(2,12);
-  particles.push({
-   x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,
-   life:1,size:rand(2,7),color:pick(palette)
-  });
- }
- for(let i=0;i<3;i++){
-  magic.push({x,y,r:20+i*20,life:1,color:palette[i]});
- }
- if(type===0||type===3){
-  for(let i=0;i<12;i++){
-   lightning.push({x:rand(W*.15,W*.85),y:rand(H*.25,H*.75),life:1,color:"#5ceaff"});
-  }
- }
-}
-
-function respond(input){
- const q=input.toLowerCase().replace(/[！!？?。、\s]/g,"");
- if(!q)return;
-
- let text="",type=0;
-
- if(/こんにちは|おはよう|こんばんは|やあ|こんち/.test(q)){
-  text=pick(["おう！よく来たな！我が名はゼノス！","こんにちは！今日も力を見せてみろ！","待っていたぞ！一緒に冒険へ出よう！"]);
- }
- else if(/名前|なまえ|誰|だれ/.test(q)){
-  text="我が名はゼノス！古代竜の力を受け継ぐドラゴンだ！";
-  type=0;
- }
- else if(/強い|つよい|最強|さいきょう/.test(q)){
-  text="当然だ！我の力はまだこんなものではない！";
-  type=3;
- }
- else if(/好き|すき|大好き/.test(q)){
-  text="お前のことは気に入ったぞ！これからも一緒に冒険しよう！";
-  type=2;
- }
- else if(/ドラゴン|竜|りゅう/.test(q)){
-  text="ドラゴンの誇りを見せてやろう！";
-  type=3;
- }
- else if(/炎|火|ファイア/.test(q)){
-  text="燃え上がれ！インフェルノブレイク！";
-  type=1;
- }
- else if(/雷|かみなり|サンダー/.test(q)){
-  text="轟け！天を裂く雷撃！";
-  type=0;
- }
- else if(/氷|こおり/.test(q)){
-  text="凍てつけ！絶対零度の世界へ！";
-  type=3;
- }
- else if(/攻撃|技|必殺|こうげき/.test(q)){
-  text="必殺！ゼノス・ドラゴンバースト！！";
-  type=3;
- }
- else if(/遊ぼ|あそぼ|ゲーム/.test(q)){
-  text="よし！今日の冒険を始めよう！";
-  type=2;
- }
- else if(/ありがとう|ありがと/.test(q)){
-  text="礼には及ばん！仲間だからな！";
-  type=2;
- }
- else if(/バイバイ|さようなら|またね/.test(q)){
-  text="また会おう！次に会う時まで力を磨いておけ！";
-  type=0;
- }
- else if(/お腹|おなか|ごはん|食べ/.test(q)){
-  text="我はドラゴンだぞ！大好物は炎…ではなく肉だ！";
-  type=1;
- }
- else if(/眠|ねむ|寝る/.test(q)){
-  text="我も少し眠るとしよう…だが、いつでも呼ぶがよい！";
-  type=2;
- }
- else if(/すごい|かっこいい|かっこよ/.test(q)){
-  text="フハハハ！我の真の姿はまだまだこんなものではない！";
-  type=3;
- }
- else if(/何歳|なんさい/.test(q)){
-  text="人間の年齢では測れぬほど長く生きているぞ！";
-  type=2;
- }
- else if(/お父さん|パパ/.test(q)){
-  text="おお！頼れる仲間のことだな！よろしく伝えてくれ！";
-  type=0;
- }
- else if(/お母さん|ママ/.test(q)){
-  text="大切な仲間なのだな！我も大切に思うぞ！";
-  type=2;
- }
- else if(/嫌い|きらい/.test(q)){
-  text="そうか…だが我はお前と仲良くしたいぞ！";
-  type=2;
- }
- else if(/あー|ああ|うー|おー|わー|えー/.test(q)){
-  text=pick(["おおお！いい声だ！","フハハハ！我も負けんぞ！","グオオオ！聞こえたぞ！","おおっ！竜の力が高まってきた！"]);
-  type=pick([0,1,2,3]);
- }
+ if(/こんにちは|やあ|おはよう|こんばんは/.test(q))
+  a="こんにちはー！会えてうれしいな！";
+ else if(/名前/.test(q))
+  a="ぼくの名前はまだないんだ！名前をつけてくれる？";
+ else if(/好き/.test(q))
+  a="ぼくは、みんなとおしゃべりすることが大好き！";
+ else if(/かわいい|可愛い/.test(q))
+  a="えへへ！ありがとう！うれしいな！";
+ else if(/ごはん|食べ物|お腹/.test(q))
+  a="おいしいものをいっぱい食べたいなー！";
+ else if(/遊ぼ|遊び|ゲーム/.test(q))
+  a="やったー！一緒に遊ぼう！何して遊ぶ？";
+ else if(/眠い|寝る|おやすみ/.test(q))
+  a="おやすみなさい！いい夢を見てね！";
+ else if(/ありがとう/.test(q))
+  a="どういたしまして！またいっぱいお話ししようね！";
+ else if(/好きな色|色/.test(q))
+  a="ぼくはキラキラした色が好きだよ！";
+ else if(/何歳|年齢/.test(q))
+  a="ぼくは生まれたばかりだから、まだ年齢はわからないんだ！";
+ else if(/バイバイ|さようなら/.test(q))
+  a="またねー！絶対また遊びに来てね！";
+ else if(/元気/.test(q))
+  a="もちろん元気いっぱいだよ！君は元気かな？";
+ else if(/お名前|呼び方/.test(q))
+  a="好きな名前で呼んでね！";
  else{
-  text=pick([
-   "なるほど！もっと詳しく聞かせてくれ！",
-   "フハハ！面白いことを言うな！",
-   "その話、もっと聞きたいぞ！",
-   "お前の声には不思議な力があるな！",
-   "よし！次は我に必殺技を教えてくれ！"
-  ]);
-  type=pick([0,2,3]);
+  const list=[
+   "そうなんだ！もっと教えてほしいな！",
+   "へえー！それってどんな感じなの？",
+   "ぼくも気になる！もう少しお話しして！",
+   "わあ！おもしろそうだね！",
+   "うんうん！ちゃんと聞いているよ！",
+   "それでそれで？続きが聞きたいな！",
+   "君とお話しできて楽しいな！"
+  ];
+  a=list[Math.floor(Math.random()*list.length)];
  }
- say(text,type);
+ addMessage("friend",a);
+ speak(a);
 }
 
-function setupRecognition(){
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech)return false;
- recognition=new Speech();
- recognition.lang="ja-JP";
- recognition.continuous=false;
- recognition.interimResults=false;
- recognition.maxAlternatives=1;
+function send(){
+ const v=input.value.trim();
+ if(!v)return;
+ addMessage("user",v);
+ input.value="";
+ answer(v);
+}
 
- recognition.onstart=()=>{
+document.getElementById("send").onclick=send;
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter")send();
+});
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+
+if(SR){
+ rec=new SR();
+ rec.lang="ja-JP";
+ rec.continuous=false;
+ rec.interimResults=false;
+
+ rec.onstart=()=>{
   listening=true;
-  statusEl.textContent="聞いているぞ！話しかけてくれ！";
-  talkButton.textContent="🎤 聞き取り中…";
+  mic.classList.add("listening");
+  mic.textContent="🔴 聞いているよ！";
+  status.textContent="お話ししてね！";
  };
- recognition.onresult=(event)=>{
-  const text=event.results[0][0].transcript;
-  lastSpeech=text;
-  statusEl.textContent="聞き取ったよ："+text;
-  respond(text);
+ rec.onresult=e=>{
+  const v=e.results[0][0].transcript;
+  if(v){
+   addMessage("user",v);
+   answer(v);
+  }
  };
- recognition.onerror=(event)=>{
+ rec.onerror=e=>{
+  status.textContent=e.error==="not-allowed"
+   ?"マイクを許可してね"
+   :"聞き取れなかったよ。もう一度！";
+ };
+ rec.onend=()=>{
   listening=false;
-  talkButton.textContent="⚡ もう一度話す";
-  statusEl.textContent="聞き取れなかったよ。もう一度試してね。";
+  mic.classList.remove("listening");
+  mic.textContent="🎤 お話しする";
  };
- recognition.onend=()=>{
-  listening=false;
-  talkButton.textContent="⚡ もう一度話す";
+ mic.onclick=()=>{
+  if(listening){rec.stop();return}
+  try{
+   speechSynthesis.cancel();
+   rec.start();
+  }catch(e){
+   status.textContent="少し待ってから押してね";
+  }
  };
- return true;
+}else{
+ mic.textContent="🎤 音声認識非対応（文字入力で遊べるよ）";
+ mic.disabled=true;
 }
-
-talkButton.addEventListener("click",()=>{
- if(listening){
-  try{recognition.stop()}catch(e){}
-  return;
- }
- if(!recognition){
-  const ok=setupRecognition();
-  if(!ok){
-   statusEl.textContent="このSafariでは音声認識に対応していないようだ。文字入力を使ってね。";
-   return;
-  }
- }
- try{
-  speechSynthesis.cancel();
-  recognition.start();
- }catch(e){
-  statusEl.textContent="もう一度ボタンを押してね。";
- }
-});
-
-document.getElementById("send").addEventListener("click",()=>{
- const text=messageEl.value.trim();
- if(!text)return;
- messageEl.value="";
- respond(text);
-});
-messageEl.addEventListener("keydown",e=>{
- if(e.key==="Enter")document.getElementById("send").click();
-});
-
-// ===== キャラクター描画 =====
-function drawWing(side){
- ctx.save();
- ctx.scale(side,1);
- ctx.fillStyle="#07162b";
- ctx.strokeStyle="#1687c5";
- ctx.lineWidth=5;
- ctx.beginPath();
- ctx.moveTo(55,-35);
- ctx.lineTo(150,-155);
- ctx.lineTo(130,-50);
- ctx.lineTo(230,-100);
- ctx.lineTo(180,25);
- ctx.lineTo(115,75);
- ctx.closePath();
- ctx.fill();ctx.stroke();
-
- ctx.strokeStyle="#35cfff";
- ctx.lineWidth=2;
- ctx.beginPath();
- ctx.moveTo(55,-35);ctx.lineTo(130,-50);
- ctx.moveTo(130,-50);ctx.lineTo(180,25);
- ctx.moveTo(150,-155);ctx.lineTo(130,-50);
- ctx.stroke();
- ctx.restore();
+if(window.speechSynthesis){
+ speechSynthesis.getVoices();
+ speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
 }
-
-function drawDragon(){
- const scale=Math.min(W/470,H/650)*1.05;
- const bob=Math.sin(time*.002)*5;
- ctx.save();
- ctx.translate(W/2,H*.52+bob);
- ctx.scale(scale,scale);
-
- // 魔力の輪
- ctx.save();
- ctx.rotate(time*.0004);
- ctx.strokeStyle="#1764a8";
- ctx.lineWidth=2;
- ctx.globalAlpha=.45;
- ctx.beginPath();ctx.ellipse(0,60,195,240,0,0,Math.PI*2);ctx.stroke();
- for(let i=0;i<12;i++){
-  ctx.rotate(Math.PI/6);
-  ctx.beginPath();ctx.moveTo(0,-240);ctx.lineTo(0,-225);ctx.stroke();
- }
- ctx.restore();
-
- // 翼
- drawWing(-1);
- drawWing(1);
-
- // 尻尾
- ctx.strokeStyle="#071629";ctx.lineWidth=28;ctx.lineCap="round";
- ctx.beginPath();ctx.moveTo(0,105);ctx.quadraticCurveTo(100,180,145,130);ctx.stroke();
- ctx.strokeStyle="#168ac8";ctx.lineWidth=4;ctx.stroke();
-
- // 足
- ctx.fillStyle="#0b1729";
- ctx.strokeStyle="#168ac8";ctx.lineWidth=4;
- for(let side of [-1,1]){
-  ctx.beginPath();ctx.roundRect(side*48-25,100,50,100,15);ctx.fill();ctx.stroke();
-  for(let i=0;i<3;i++){
-   ctx.beginPath();ctx.moveTo(side*48-20+i*17,190);
-   ctx.lineTo(side*48-25+i*17,205);ctx.stroke();
-  }
- }
-
- // 胴体
- const body=ctx.createLinearGradient(-100,-50,100,140);
- body.addColorStop(0,"#153d62");
- body.addColorStop(.5,"#071322");
- body.addColorStop(1,"#02060d");
- ctx.fillStyle=body;ctx.strokeStyle="#168ac8";ctx.lineWidth=5;
- ctx.beginPath();ctx.ellipse(0,35,105,115,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-
- // 胸の装甲
- ctx.fillStyle="#102b47";
- for(let i=0;i<4;i++){
-  ctx.beginPath();
-  ctx.moveTo(-55+i*12,0+i*30);
-  ctx.lineTo(0,20+i*30);
-  ctx.lineTo(55-i*12,0+i*30);
-  ctx.lineTo(0,43+i*30);
-  ctx.closePath();ctx.fill();
- }
- // 胸のコア
- ctx.shadowBlur=25;ctx.shadowColor="#00cfff";
- ctx.fillStyle="#70f4ff";
- ctx.beginPath();ctx.moveTo(0,25);ctx.lineTo(25,52);ctx.lineTo(0,83);ctx.lineTo(-25,52);ctx.closePath();ctx.fill();
- ctx.shadowBlur=0;
-
- // 腕
- for(let side of [-1,1]){
-  ctx.fillStyle="#091629";ctx.strokeStyle="#188ac6";ctx.lineWidth=5;
-  ctx.beginPath();ctx.roundRect(side*80-22,-5,45,95,17);ctx.fill();ctx.stroke();
-  ctx.fillStyle="#07101e";
-  ctx.beginPath();ctx.arc(side*95,80,24,0,Math.PI*2);ctx.fill();ctx.stroke();
-  // 爪
-  ctx.strokeStyle="#c5f5ff";ctx.lineWidth=4;
-  for(let i=0;i<3;i++){
-   ctx.beginPath();ctx.moveTo(side*95-15+i*14,92);
-   ctx.lineTo(side*95-20+i*14,110);ctx.stroke();
-  }
- }
-
- // 首
- ctx.fillStyle="#0b1a2b";ctx.strokeStyle="#188bc9";ctx.lineWidth=5;
- ctx.beginPath();ctx.moveTo(-55,-110);ctx.lineTo(-45,-180);
- ctx.lineTo(45,-180);ctx.lineTo(55,-110);ctx.closePath();ctx.fill();ctx.stroke();
-
- // 頭部
- const head=ctx.createLinearGradient(-70,-280,80,-100);
- head.addColorStop(0,"#24577d");head.addColorStop(.4,"#10253c");head.addColorStop(1,"#030913");
- ctx.fillStyle=head;ctx.strokeStyle="#36b9ed";ctx.lineWidth=5;
- ctx.beginPath();
- ctx.moveTo(-80,-190);
- ctx.lineTo(-110,-250);
- ctx.lineTo(-65,-238);
- ctx.lineTo(-45,-290);
- ctx.lineTo(-10,-245);
- ctx.lineTo(40,-290);
- ctx.lineTo(55,-238);
- ctx.lineTo(105,-250);
- ctx.lineTo(80,-190);
- ctx.lineTo(95,-135);
- ctx.lineTo(45,-100);
- ctx.lineTo(-45,-100);
- ctx.lineTo(-95,-135);
- ctx.closePath();ctx.fill();ctx.stroke();
-
- // 額の角
- ctx.fillStyle="#07111f";ctx.strokeStyle="#53caff";ctx.lineWidth=4;
- ctx.beginPath();ctx.moveTo(-35,-230);ctx.lineTo(-75,-330);ctx.lineTo(-5,-260);ctx.fill();ctx.stroke();
- ctx.beginPath();ctx.moveTo(35,-230);ctx.lineTo(75,-330);ctx.lineTo(5,-260);ctx.fill();ctx.stroke();
-
- // 目の装甲
- ctx.fillStyle="#02060c";
- ctx.beginPath();ctx.moveTo(-85,-190);ctx.lineTo(-20,-175);ctx.lineTo(-15,-145);ctx.lineTo(-75,-158);ctx.closePath();ctx.fill();
- ctx.beginPath();ctx.moveTo(85,-190);ctx.lineTo(20,-175);ctx.lineTo(15,-145);ctx.lineTo(75,-158);ctx.closePath();ctx.fill();
-
- // 赤い眼光
- ctx.shadowBlur=24;ctx.shadowColor="#ff153c";
- ctx.fillStyle="#ff244b";
- ctx.beginPath();ctx.moveTo(-75,-177);ctx.lineTo(-24,-166);ctx.lineTo(-18,-158);ctx.lineTo(-70,-166);ctx.fill();
- ctx.beginPath();ctx.moveTo(75,-177);ctx.lineTo(24,-166);ctx.lineTo(18,-158);ctx.lineTo(70,-166);ctx.fill();
- ctx.shadowBlur=0;
-
- // 鼻・口
- ctx.fillStyle="#02050a";
- ctx.beginPath();ctx.moveTo(-45,-125);ctx.lineTo(0,-115);ctx.lineTo(45,-125);
- ctx.lineTo(20,-95);ctx.lineTo(-20,-95);ctx.closePath();ctx.fill();
- ctx.strokeStyle="#56cfff";ctx.lineWidth=3;
- ctx.beginPath();ctx.moveTo(-25,-102);ctx.lineTo(0,-92);ctx.lineTo(25,-102);ctx.stroke();
-
- // 牙
- ctx.fillStyle="#eaffff";
- ctx.beginPath();ctx.moveTo(-28,-107);ctx.lineTo(-18,-87);ctx.lineTo(-10,-105);ctx.fill();
- ctx.beginPath();ctx.moveTo(28,-107);ctx.lineTo(18,-87);ctx.lineTo(10,-105);ctx.fill();
-
- // 炎エネルギー
- if(attack>.1){
-  ctx.globalAlpha=attack*.7;
-  ctx.shadowBlur=30;ctx.shadowColor="#19cfff";
-  ctx.strokeStyle="#65f4ff";ctx.lineWidth=5;
-  ctx.beginPath();ctx.arc(0,-180,125+Math.sin(time*.02)*12,0,Math.PI*2);ctx.stroke();
-  ctx.shadowBlur=0;ctx.globalAlpha=1;
- }
-
- ctx.restore();
-}
-
-function drawLightning(l){
- ctx.beginPath();
- ctx.moveTo(l.x,l.y);
- let x=l.x,y=l.y;
- for(let i=0;i<9;i++){
-  x+=rand(-30,30);y+=rand(12,35);
-  ctx.lineTo(x,y);
- }
- ctx.strokeStyle=l.color;ctx.lineWidth=rand(2,5);
- ctx.shadowBlur=20;ctx.shadowColor=l.color;ctx.stroke();ctx.shadowBlur=0;
-}
-
-function animate(){
- time=performance.now();
- ctx.clearRect(0,0,W,H);
-
- const bg=ctx.createRadialGradient(W/2,H*.48,10,W/2,H*.48,Math.max(W,H)*.8);
- bg.addColorStop(0,"#10294b");
- bg.addColorStop(.5,"#070d1c");
- bg.addColorStop(1,"#010208");
- ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-
- // 背景の星
- for(let i=0;i<65;i++){
-  const x=(i*137.5)%W;
-  const y=(i*83.7)%H;
-  ctx.fillStyle="#5bcaff55";
-  ctx.fillRect(x,y,2,2);
- }
-
- // 地面の魔法陣
- ctx.save();
- ctx.translate(W/2,H*.52+100);
- ctx.rotate(time*.0003);
- ctx.strokeStyle="#1168a3";ctx.globalAlpha=.35;
- ctx.lineWidth=2;
- ctx.beginPath();ctx.ellipse(0,0,Math.min(W*.38,190),35,0,0,Math.PI*2);ctx.stroke();
- ctx.beginPath();ctx.ellipse(0,0,Math.min(W*.3,150),22,0,0,Math.PI*2);ctx.stroke();
- ctx.restore();
-
- drawDragon();
-
- for(let i=particles.length-1;i>=0;i--){
-  const p=particles[i];
-  p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.vy*=.985;p.life-=.018;
-  ctx.globalAlpha=Math.max(0,p.life);
-  ctx.fillStyle=p.color;ctx.shadowBlur=15;ctx.shadowColor=p.color;
-  ctx.beginPath();ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);ctx.fill();
-  ctx.shadowBlur=0;
-  if(p.life<=0)particles.splice(i,1);
- }
- ctx.globalAlpha=1;
-
- for(let i=magic.length-1;i>=0;i--){
-  const m=magic[i];m.r+=5;m.life-=.02;
-  ctx.globalAlpha=m.life;ctx.strokeStyle=m.color;ctx.lineWidth=4;
-  ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,Math.PI*2);ctx.stroke();
-  if(m.life<=0)magic.splice(i,1);
- }
- ctx.globalAlpha=1;
-
- for(let i=lightning.length-1;i>=0;i--){
-  const l=lightning[i];drawLightning(l);l.life-=.15;
-  if(l.life<=0)lightning.splice(i,1);
- }
- attack*=.95;
- if(attack<.01)attack=0;
-
- if(shake>0)shake*=.88;
- requestAnimationFrame(animate);
-}
-animate();
-
-speechSynthesis?.getVoices();
 </script>
 </body>
 </html>
