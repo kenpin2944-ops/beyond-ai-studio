@@ -4,59 +4,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BEYOND BABY FX</title>
+<title>BEYOND BABY FX ULTRA</title>
 <style>
 *{box-sizing:border-box}
-html,body{
- margin:0;width:100%;height:100%;overflow:hidden;
- background:#000;color:#fff;font-family:Arial,sans-serif;
- touch-action:none;
-}
-canvas{display:block;width:100%;height:100%}
-#panel{
- position:fixed;inset:0;z-index:5;background:#000;
- display:flex;flex-direction:column;align-items:center;
- justify-content:center;gap:18px;
-}
-h1{font-size:24px;letter-spacing:5px;margin:0}
-button{
- border:1px solid white;background:white;color:black;
- border-radius:40px;padding:16px 35px;
- font-size:17px;font-weight:bold;
-}
-#status{
- position:fixed;top:18px;left:0;width:100%;
- text-align:center;color:#888;font-size:12px;
- letter-spacing:3px;pointer-events:none;
-}
-#volume{
- position:fixed;bottom:20px;left:8%;width:84%;
- height:4px;background:#222;border-radius:10px;
- overflow:hidden;pointer-events:none;
-}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+canvas{width:100%;height:100%;display:block}
+#panel{position:fixed;inset:0;background:#000;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+h1{font-size:24px;letter-spacing:4px}
+button{border:1px solid white;background:white;color:black;border-radius:40px;padding:15px 32px;font-size:17px;font-weight:bold}
+#status{position:fixed;top:15px;left:0;width:100%;text-align:center;color:#777;font-size:11px;letter-spacing:3px;pointer-events:none}
+#meterBox{position:fixed;bottom:18px;left:8%;width:84%;height:5px;background:#222;border-radius:10px;overflow:hidden}
 #meter{height:100%;width:0;background:white}
-#effectName{
- position:fixed;bottom:35px;left:0;width:100%;
- text-align:center;color:#666;font-size:10px;
- letter-spacing:3px;pointer-events:none;
-}
+#name{position:fixed;bottom:34px;width:100%;text-align:center;font-size:10px;color:#777;letter-spacing:3px;pointer-events:none}
 </style>
 </head>
 <body>
-
 <canvas id="c"></canvas>
-<div id="status">BEYOND BABY FX</div>
-<div id="effectName">VOICE REACTIVE WORLD</div>
-<div id="volume"><div id="meter"></div></div>
+<div id="status">BEYOND BABY FX ULTRA</div>
+<div id="name">VOICE REACTIVE WORLD</div>
+<div id="meterBox"><div id="meter"></div></div>
 
 <div id="panel">
  <h1>BEYOND BABY FX</h1>
- <div style="color:#888;font-size:13px">声で世界が動き出す。</div>
+ <div style="font-size:12px;color:#888">ULTRA EXPLOSION EDITION</div>
  <button id="start">START</button>
  <button id="test">音チェック 🔊</button>
- <div id="message" style="font-size:12px;color:#777;text-align:center;padding:0 25px">
-  STARTを押してマイクを許可してね
- </div>
+ <div id="msg" style="font-size:12px;color:#777;text-align:center;padding:0 25px">マイクを許可してね</div>
 </div>
 
 <script>
@@ -65,408 +38,310 @@ const ctx=canvas.getContext("2d");
 const panel=document.getElementById("panel");
 const startBtn=document.getElementById("start");
 const testBtn=document.getElementById("test");
-const message=document.getElementById("message");
+const msg=document.getElementById("msg");
 const meter=document.getElementById("meter");
-const effectName=document.getElementById("effectName");
+const nameLabel=document.getElementById("name");
 
 let W,H,DPR;
 function resize(){
  DPR=Math.min(devicePixelRatio||1,2);
- W=canvas.width=Math.floor(innerWidth*DPR);
- H=canvas.height=Math.floor(innerHeight*DPR);
+ W=canvas.width=innerWidth*DPR;
+ H=canvas.height=innerHeight*DPR;
 }
 resize();
 addEventListener("resize",resize);
 
-let audio=null,master=null,analyser=null;
-let micStream=null,data=null;
+let audio,master,analyser,micStream,data;
 let running=false;
-
-let noiseFloor=.003;
-let threshold=.018;
-let volume=0;
+let noiseFloor=.002;
+let threshold=.009;
 let speaking=false;
-let voiceStarted=0;
-let voiceEnded=0;
-let lastEffect=0;
-let lastColor=0;
-let shake=0;
-let particles=[];
-let rings=[];
-let bolts=[];
-let beams=[];
-let stars=[];
-let waves=[];
-let effectIndex=0;
-let effectCount=0;
+let aboveSince=0,lastVoice=0,lastEffect=0;
+let volume=0,shake=0,flash=0;
+let particles=[],rings=[],bolts=[],beams=[],trails=[],waves=[];
+let lastSpecial=0;
+let effectNumber=0;
 
-const effectNames=[
- "SHOCKWAVE",
- "EXPLOSION",
- "LIGHTNING",
- "METEOR RAIN",
- "WHITE SPIRAL",
- "LIGHT PILLAR",
- "STAR BURST",
- "ENERGY WAVE",
- "FLASH",
- "PARTICLE STORM",
- "DOUBLE EXPLOSION",
- "COSMIC RING"
+const names=[
+"MEGA EXPLOSION","DOUBLE EXPLOSION","NUCLEAR BURST",
+"SHOCKWAVE","TRIPLE BLAST","CHAIN REACTION",
+"LIGHTNING STORM","THUNDER STRIKE","METEOR RAIN",
+"STAR EXPLOSION","BLACK HOLE","COSMIC SPIRAL",
+"ENERGY PILLAR","LASER STORM","WHITE FLASH",
+"PARTICLE STORM","GIANT RING","RING EXPLOSION",
+"ENERGY WAVE","STAR SHOWER","FIREWORK BURST",
+"RAPID IMPACT","GALAXY BURST","DIMENSION BREAK",
+"SPINNING BLAST","LIGHT RAIN","COSMIC COLLAPSE",
+"SHATTERING WAVE","DOUBLE SHOCKWAVE","ULTIMATE BLAST",
+"BLUE SECRET EXPLOSION"
 ];
 
 function initAudio(){
  const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC)throw new Error("AudioContext unavailable");
-
+ if(!AC)throw Error("AudioContext unavailable");
  if(!audio){
   audio=new AC();
   master=audio.createGain();
-  master.gain.value=.24;
-
+  master.gain.value=.20;
   const comp=audio.createDynamicsCompressor();
-  comp.threshold.value=-18;
+  comp.threshold.value=-20;
   comp.knee.value=15;
   comp.ratio.value=5;
-  comp.attack.value=.003;
+  comp.attack.value=.004;
   comp.release.value=.2;
-
   master.connect(comp);
   comp.connect(audio.destination);
  }
  return audio.resume();
 }
 
-function tone(freq,duration,type="sine",vol=.3,slide=0){
+function tone(f,d,type="sine",v=.2,slide=0){
  if(!audio||audio.state!=="running")return;
- const now=audio.currentTime;
- const osc=audio.createOscillator();
- const gain=audio.createGain();
-
- osc.type=type;
- osc.frequency.setValueAtTime(Math.max(20,freq),now);
- if(slide){
-  osc.frequency.exponentialRampToValueAtTime(
-   Math.max(20,freq+slide),now+duration
-  );
- }
- gain.gain.setValueAtTime(.001,now);
- gain.gain.linearRampToValueAtTime(vol,now+.012);
- gain.gain.exponentialRampToValueAtTime(.001,now+duration);
- osc.connect(gain);
- gain.connect(master);
- osc.start(now);
- osc.stop(now+duration+.03);
+ const t=audio.currentTime;
+ const o=audio.createOscillator(),g=audio.createGain();
+ o.type=type;
+ o.frequency.setValueAtTime(Math.max(20,f),t);
+ if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),t+d);
+ g.gain.setValueAtTime(.001,t);
+ g.gain.linearRampToValueAtTime(v,t+.012);
+ g.gain.exponentialRampToValueAtTime(.001,t+d);
+ o.connect(g);g.connect(master);
+ o.start(t);o.stop(t+d+.03);
 }
 
-function noiseSound(duration=.3,vol=.3,filter=1500){
+function noise(d=.3,v=.25,cut=1800){
  if(!audio||audio.state!=="running")return;
- const now=audio.currentTime;
- const length=Math.floor(audio.sampleRate*duration);
- const buffer=audio.createBuffer(1,length,audio.sampleRate);
- const arr=buffer.getChannelData(0);
-
- for(let i=0;i<length;i++)arr[i]=Math.random()*2-1;
-
- const src=audio.createBufferSource();
- const filterNode=audio.createBiquadFilter();
- const gain=audio.createGain();
-
- src.buffer=buffer;
- filterNode.type="lowpass";
- filterNode.frequency.value=filter;
- gain.gain.setValueAtTime(vol,now);
- gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-
- src.connect(filterNode);
- filterNode.connect(gain);
- gain.connect(master);
- src.start(now);
- src.stop(now+duration);
+ const t=audio.currentTime,n=Math.floor(audio.sampleRate*d);
+ const b=audio.createBuffer(1,n,audio.sampleRate);
+ const a=b.getChannelData(0);
+ for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
+ const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
+ s.buffer=b;f.type="lowpass";f.frequency.value=cut;
+ g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+ s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+d);
 }
 
-function soundExplosion(){
- tone(95,.6,"sine",.6,-65);
- tone(45,.7,"sine",.5,-20);
- noiseSound(.4,.45,1000);
+function explosionSound(){
+ tone(90,.65,"sine",.48,-65);
+ tone(42,.75,"sine",.35,-20);
+ noise(.45,.38,1000);
 }
-
-function soundLightning(){
- noiseSound(.3,.55,5000);
- tone(180,.25,"sawtooth",.2,800);
- tone(75,.4,"square",.12,-40);
+function thunderSound(){
+ noise(.35,.42,4000);
+ tone(100,.6,"sawtooth",.15,-55);
 }
-
-function soundMeteor(){
- for(let i=0;i<3;i++){
-  setTimeout(()=>tone(500+Math.random()*500,.3,"sine",.12,-400),i*100);
- }
- noiseSound(.5,.25,1800);
+function laserSound(){
+ tone(900,.25,"sawtooth",.12,-700);
+ tone(400,.3,"sine",.13,500);
 }
-
-function soundEnergy(){
- tone(300,.5,"sine",.2,1200);
- tone(650,.6,"triangle",.15,700);
+function sparkleSound(){
+ tone(1200,.13,"sine",.08,800);
+ tone(1700,.18,"sine",.06,500);
 }
-
-function soundFlash(){
- tone(1200,.12,"sine",.12,-700);
- noiseSound(.12,.25,5000);
+function energySound(){
+ tone(160,.55,"sine",.24,900);
+ tone(500,.45,"triangle",.13,700);
 }
-
-function soundSpiral(){
- tone(180,.6,"sine",.2,1100);
- tone(300,.5,"triangle",.12,-200);
-}
-
-function testSound(){
- soundExplosion();
- setTimeout(soundLightning,350);
- setTimeout(soundMeteor,750);
- setTimeout(soundEnergy,1200);
- setTimeout(soundFlash,1650);
+function meteorSound(){
+ noise(.5,.25,1800);
+ tone(450,.4,"sine",.12,-350);
 }
 
 function addRing(x,y,max,color="#fff",width=3){
  rings.push({x,y,r:3,max,life:1,color,width});
 }
-
-function burst(x,y,power,color="#fff",amount=45){
- const count=Math.floor(amount+power*45);
+function burst(x,y,p,color="#fff",count=65){
+ count=Math.floor(count+p*100);
  for(let i=0;i<count;i++){
   const a=Math.random()*Math.PI*2;
-  const speed=(Math.random()*6+2)*DPR*(.5+power);
+  const speed=(Math.random()*9+2)*DPR*(.5+p);
   particles.push({
-   x,y,
-   vx:Math.cos(a)*speed,
-   vy:Math.sin(a)*speed,
-   life:1,
-   size:(Math.random()*3+1)*DPR,
-   color,
-   gravity:(Math.random()-.5)*.08
+   x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+   life:1,size:(Math.random()*4+1)*DPR,
+   color,gravity:(Math.random()-.5)*.1,
+   glow:Math.random()>.5
   });
  }
 }
-
-function makeLightning(){
+function lightning(){
  const x=Math.random()*W;
  let px=x,py=0;
  const points=[{x:px,y:py}];
- for(let i=0;i<12;i++){
-  px+=(Math.random()-.5)*W*.16;
-  py+=H/12;
+ for(let i=0;i<14;i++){
+  px+=(Math.random()-.5)*W*.17;
+  py+=H/14;
   points.push({x:px,y:py});
  }
  bolts.push({points,life:1});
 }
-
-function meteorRain(){
- for(let i=0;i<18;i++){
-  const x=Math.random()*W;
-  const y=Math.random()*H*.6;
-  particles.push({
-   x,y,vx:(Math.random()-.5)*5*DPR,
-   vy:(Math.random()*12+7)*DPR,
-   life:1,size:(Math.random()*3+1)*DPR,
-   color:"#fff",gravity:0
-  });
+function meteor(){
+ for(let i=0;i<24;i++){
+  const x=Math.random()*W,y=Math.random()*H*.65;
+  trails.push({x,y,vx:(Math.random()-.5)*4*DPR,
+   vy:(Math.random()*13+7)*DPR,life:1});
  }
 }
-
-function lightPillar(){
- const x=W*(.2+Math.random()*.6);
- beams.push({x,life:1,width:(25+Math.random()*60)*DPR});
-}
-
-function starBurst(){
- for(let i=0;i<12;i++){
-  const a=i*Math.PI/6;
-  const x=W/2,y=H/2;
-  beams.push({
-   x,y,life:1,
-   dx:Math.cos(a),dy:Math.sin(a),
-   width:4*DPR
-  });
+function pillar(){
+ for(let i=0;i<5;i++){
+  beams.push({x:W*(.15+Math.random()*.7),life:1,
+   width:(15+Math.random()*65)*DPR});
  }
 }
-
-function spiral(){
- const x=W/2,y=H/2;
- for(let i=0;i<70;i++){
-  const a=i*.35;
-  const r=i*3*DPR;
+function laserStorm(){
+ for(let i=0;i<14;i++){
+  beams.push({x:Math.random()*W,life:1,
+   width:(2+Math.random()*8)*DPR});
+ }
+}
+function spiral(x,y,p){
+ for(let i=0;i<110;i++){
+  const a=i*.28,r=i*2.4*DPR;
   particles.push({
-   x:x+Math.cos(a)*r,
-   y:y+Math.sin(a)*r,
-   vx:Math.cos(a+1)*3*DPR,
-   vy:Math.sin(a+1)*3*DPR,
+   x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,
+   vx:Math.cos(a+1)*4*DPR,vy:Math.sin(a+1)*4*DPR,
    life:1,size:2*DPR,color:"#fff",gravity:0
   });
  }
 }
-
-function waveEffect(){
- for(let i=0;i<5;i++){
-  addRing(W/2,H/2,Math.min(W,H)*(.25+i*.13),"#fff",2);
+function starBurst(x,y,p){
+ for(let i=0;i<18;i++){
+  const a=i*Math.PI/9;
+  beams.push({x,y,dx:Math.cos(a),dy:Math.sin(a),life:1,width:3*DPR});
+ }
+ burst(x,y,p,"#fff",35);
+}
+function wave(x,y,p){
+ for(let i=0;i<9;i++){
+  addRing(x,y,Math.min(W,H)*(.25+i*.14),"#fff",2+i%3);
  }
 }
-
-function whiteFlash(){
- ctx.fillStyle="#fff";
- ctx.fillRect(0,0,W,H);
+function megaExplosion(x,y,p,color="#fff"){
+ burst(x,y,p,color,150);
+ addRing(x,y,Math.min(W,H)*(1.2+p),color,8);
+ addRing(x,y,Math.min(W,H)*(.8+p),color,4);
+ addRing(x,y,Math.min(W,H)*(.45+p),color,2);
+ shake=28*p;
+ flash=Math.max(flash,.25);
+ explosionSound();
 }
-
-function triggerEffect(power){
- const now=performance.now();
- if(now-lastEffect<520)return;
- lastEffect=now;
-
- const x=W*(.2+Math.random()*.6);
- const y=H*(.2+Math.random()*.6);
- const p=Math.max(.15,Math.min(1,power));
-
- effectIndex=Math.floor(Math.random()*effectNames.length);
- effectName.textContent=effectNames[effectIndex];
- effectCount++;
-
- switch(effectIndex){
-  case 0:
-   addRing(x,y,Math.min(W,H)*(.8+p),"#fff",6);
-   addRing(x,y,Math.min(W,H)*(.55+p),"#fff",2);
-   burst(x,y,p,"#fff",25);
-   tone(100,.5,"sine",.5,-70);
-   break;
-
-  case 1:
-   burst(x,y,p);
-   addRing(x,y,Math.min(W,H)*(.7+p));
-   soundExplosion();
-   shake=20*p;
-   break;
-
-  case 2:
-   makeLightning();
-   makeLightning();
-   soundLightning();
-   shake=12*p;
-   break;
-
-  case 3:
-   meteorRain();
-   soundMeteor();
-   break;
-
-  case 4:
-   spiral();
-   soundSpiral();
-   break;
-
-  case 5:
-   lightPillar();
-   tone(150,.7,"sine",.3,800);
-   break;
-
-  case 6:
-   starBurst();
-   burst(x,y,p,"#fff",15);
-   soundEnergy();
-   break;
-
-  case 7:
-   waveEffect();
-   soundEnergy();
-   break;
-
-  case 8:
-   whiteFlash();
-   burst(x,y,p,"#fff",35);
-   soundFlash();
-   break;
-
-  case 9:
-   burst(x,y,p,"#fff",100);
-   noiseSound(.35,.35,3500);
-   break;
-
-  case 10:
-   burst(x,y,p,"#fff",60);
-   setTimeout(()=>burst(
-    W*(.2+Math.random()*.6),
-    H*(.2+Math.random()*.6),p
-   ),180);
-   soundExplosion();
-   shake=22*p;
-   break;
-
-  case 11:
-   for(let i=0;i<8;i++){
-    addRing(x,y,Math.min(W,H)*(.3+i*.12),"#fff",2);
-   }
-   soundSpiral();
-   break;
- }
-
- // たまに青い特別エフェクト
- if(p>.55&&now-lastColor>5000&&Math.random()<.35){
-  lastColor=now;
-  burst(x,y,p,"#168CFF",70);
-  addRing(x,y,Math.min(W,H)*1.1,"#168CFF",5);
-  tone(65,.7,"sine",.5,-35);
-  tone(500,.5,"triangle",.15,900);
+function chainExplosion(x,y,p){
+ for(let i=0;i<7;i++){
+  const xx=x+(Math.random()-.5)*W*.7;
+  const yy=y+(Math.random()-.5)*H*.7;
+  setTimeout(()=>megaExplosion(xx,yy,p*.75),i*110);
  }
 }
-
-async function startGame(){
- try{
-  message.textContent="音声エンジン起動中...";
-  await initAudio();
-
-  micStream=await navigator.mediaDevices.getUserMedia({
-   audio:{
-    echoCancellation:false,
-    noiseSuppression:false,
-    autoGainControl:false
-   }
+function blackHole(x,y,p){
+ addRing(x,y,Math.min(W,H)*1.1,"#fff",2);
+ for(let i=0;i<100;i++){
+  const a=Math.random()*Math.PI*2,r=Math.random()*Math.min(W,H)*.5;
+  particles.push({
+   x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,
+   vx:-Math.cos(a)*5*DPR,vy:-Math.sin(a)*5*DPR,
+   life:1,size:2*DPR,color:"#fff",gravity:0
   });
+ }
+ tone(65,.8,"sine",.3,35);
+}
+function fireworks(x,y,p){
+ for(let i=0;i<6;i++){
+  const xx=Math.random()*W,yy=Math.random()*H;
+  burst(xx,yy,p,"#fff",30);
+  addRing(xx,yy,Math.min(W,H)*.4);
+ }
+ explosionSound();
+}
+function doubleBlast(x,y,p){
+ megaExplosion(x,y,p);
+ setTimeout(()=>megaExplosion(W-x,H-y,p),180);
+}
+function shatter(x,y,p){
+ burst(x,y,p,"#fff",180);
+ for(let i=0;i<12;i++)addRing(x,y,Math.min(W,H)*(.4+i*.09));
+ noise(.5,.4,5000);
+}
+function impactRain(x,y,p){
+ for(let i=0;i<12;i++){
+  setTimeout(()=>{
+   const xx=Math.random()*W,yy=Math.random()*H;
+   burst(xx,yy,p*.6,"#fff",35);
+   addRing(xx,yy,Math.min(W,H)*.4);
+  },i*65);
+ }
+ explosionSound();
+}
+function spinBlast(x,y,p){
+ for(let i=0;i<130;i++){
+  const a=i*.22,r=(i%30)*9*DPR;
+  particles.push({
+   x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,
+   vx:Math.cos(a+2)*7*DPR,vy:Math.sin(a+2)*7*DPR,
+   life:1,size:2*DPR,color:"#fff",gravity:0
+  });
+ }
+ addRing(x,y,Math.min(W,H)*1.2);
+ energySound();
+}
 
-  const source=audio.createMediaStreamSource(micStream);
-  analyser=audio.createAnalyser();
-  analyser.fftSize=2048;
-  analyser.smoothingTimeConstant=.1;
-  source.connect(analyser);
-  data=new Uint8Array(analyser.fftSize);
+function specialBlue(x,y,p){
+ burst(x,y,p,"#168CFF",180);
+ addRing(x,y,Math.min(W,H)*1.3,"#168CFF",8);
+ addRing(x,y,Math.min(W,H)*.8,"#168CFF",4);
+ tone(65,.8,"sine",.4,-35);
+ tone(420,.5,"triangle",.1,900);
+ shake=30*p;
+}
 
-  panel.style.display="none";
-  testBtn.style.display="block";
-  running=true;
+function trigger(power){
+ const now=performance.now();
+ if(now-lastEffect<440)return;
+ lastEffect=now;
+ const x=W*(.18+Math.random()*.64);
+ const y=H*(.18+Math.random()*.64);
+ const p=Math.max(.12,Math.min(1,power));
 
-  // 最初の2秒間は周囲の音を測定する
-  effectName.textContent="MEASURING SILENCE...";
-  let samples=0,total=0;
-  const start=performance.now();
+ effectNumber++;
+ let id=Math.floor(Math.random()*(names.length-1));
+ // 強い声は大爆発系が出やすい
+ if(p>.65&&Math.random()<.55)id=[0,1,2,5,29][Math.floor(Math.random()*5)];
+ nameLabel.textContent=names[id];
 
-  function calibrate(){
-   if(!running)return;
-   const v=getVolume();
-   total+=v;
-   samples++;
-   meter.style.width=Math.min(100,v*1500)+"%";
-
-   if(performance.now()-start<2000){
-    requestAnimationFrame(calibrate);
-   }else{
-    noiseFloor=Math.max(.002,total/Math.max(1,samples));
-    threshold=Math.max(.012,noiseFloor*2.5+.004);
-    effectName.textContent="READY! MAKE SOME NOISE!";
-    requestAnimationFrame(loop);
-   }
-  }
-  requestAnimationFrame(calibrate);
-
- }catch(e){
-  console.error(e);
-  panel.style.display="flex";
-  message.textContent="マイクを許可してね。SafariまたはSilkの設定も確認してね。";
+ switch(id){
+  case 0: megaExplosion(x,y,p);break;
+  case 1: doubleBlast(x,y,p);break;
+  case 2: megaExplosion(x,y,p);chainExplosion(x,y,p*.65);break;
+  case 3: wave(x,y,p);energySound();break;
+  case 4: chainExplosion(x,y,p);break;
+  case 5: chainExplosion(x,y,p);break;
+  case 6: for(let i=0;i<5;i++)lightning();thunderSound();break;
+  case 7: lightning();lightning();thunderSound();shake=15*p;break;
+  case 8: meteor();meteorSound();break;
+  case 9: starBurst(x,y,p);explosionSound();break;
+  case 10: blackHole(x,y,p);break;
+  case 11: spiral(x,y,p);energySound();break;
+  case 12: pillar();energySound();break;
+  case 13: laserStorm();laserSound();break;
+  case 14: flash=1;burst(x,y,p);noise(.12,.2,5000);break;
+  case 15: burst(x,y,p,"#fff",200);noise(.4,.25,3000);break;
+  case 16: for(let i=0;i<14;i++)addRing(x,y,Math.min(W,H)*(.3+i*.1));energySound();break;
+  case 17: for(let i=0;i<8;i++)addRing(x,y,Math.min(W,H)*(.4+i*.12));explosionSound();break;
+  case 18: wave(x,y,p);wave(W-x,H-y,p);break;
+  case 19: fireworks(x,y,p);break;
+  case 20: impactRain(x,y,p);break;
+  case 21: megaExplosion(x,y,p);spiral(x,y,p);break;
+  case 22: shatter(x,y,p);break;
+  case 23: spinBlast(x,y,p);break;
+  case 24: pillar();laserStorm();break;
+  case 25: fireworks(x,y,p);break;
+  case 26: blackHole(x,y,p);shatter(x,y,p*.7);break;
+  case 27: wave(x,y,p);shatter(x,y,p);break;
+  case 28: doubleBlast(x,y,p);wave(x,y,p);break;
+  case 29: megaExplosion(x,y,p);chainExplosion(x,y,p);break;
+ }
+ // レアな青い超大爆発
+ if(p>.4&&now-lastSpecial>4000&&Math.random()<.30){
+  lastSpecial=now;
+  setTimeout(()=>specialBlue(x,y,p),250);
  }
 }
 
@@ -481,164 +356,168 @@ function getVolume(){
  return {rms:Math.sqrt(sum/data.length),peak};
 }
 
-let aboveSince=0;
-let lastPulse=0;
+async function startGame(){
+ try{
+  msg.textContent="マイクを起動中...";
+  await initAudio();
+  micStream=await navigator.mediaDevices.getUserMedia({
+   audio:{
+    echoCancellation:false,
+    noiseSuppression:false,
+    autoGainControl:false
+   }
+  });
+  const source=audio.createMediaStreamSource(micStream);
+  analyser=audio.createAnalyser();
+  analyser.fftSize=1024;
+  analyser.smoothingTimeConstant=.12;
+  source.connect(analyser);
+  data=new Uint8Array(analyser.fftSize);
+
+  panel.style.display="none";
+  running=true;
+  let total=0,n=0;
+  const begin=performance.now();
+
+  function calibrate(){
+   if(!running)return;
+   const v=getVolume().rms;
+   total+=v;n++;
+   if(performance.now()-begin<1000){
+    requestAnimationFrame(calibrate);
+   }else{
+    noiseFloor=Math.max(.001,total/Math.max(n,1));
+    threshold=Math.max(.006,noiseFloor*1.7+.002);
+    nameLabel.textContent="READY! MAKE SOME NOISE!";
+    requestAnimationFrame(loop);
+   }
+  }
+  requestAnimationFrame(calibrate);
+ }catch(e){
+  console.error(e);
+  panel.style.display="flex";
+  msg.textContent="マイクを許可してね。HTTPSで開いているかも確認してね。";
+ }
+}
 
 function loop(){
  if(!running)return;
  requestAnimationFrame(loop);
-
  const now=performance.now();
- const result=getVolume();
- const raw=result.rms;
+ const v=getVolume();
+ const raw=v.rms;
 
- // 声がないときだけ環境ノイズの基準を更新
  if(!speaking){
-  noiseFloor=noiseFloor*.99+Math.min(raw,.04)*.01;
-  threshold=Math.max(.012,noiseFloor*2.5+.004);
+  noiseFloor=noiseFloor*.995+Math.min(raw,.04)*.005;
+  threshold=Math.max(.006,noiseFloor*1.7+.002);
  }
+ const loud=raw>threshold&&v.peak>threshold*1.15;
 
- const isLoud=raw>threshold && result.peak>threshold*1.4;
-
- if(isLoud){
+ if(loud){
   if(!aboveSince)aboveSince=now;
-
-  // 連続して一定時間音が出た場合だけ声として認識
-  if(!speaking&&now-aboveSince>100){
+  lastVoice=now;
+  if(!speaking&&now-aboveSince>45){
    speaking=true;
-   voiceStarted=now;
-   lastPulse=0;
+   lastEffect=0;
   }
  }else{
   aboveSince=0;
  }
-
- // 音が止まってから少し待って終了
- if(speaking){
-  if(isLoud){
-   voiceEnded=now;
-  }else if(now-voiceEnded>300){
-   speaking=false;
-  }
+ if(speaking&&now-lastVoice>260){
+  speaking=false;
  }
 
  let power=0;
  if(speaking){
-  power=Math.max(0,(raw-threshold)/(threshold*4));
-  power=Math.min(1,power);
-  // 発声中だけ一定間隔でエフェクト発動
-  if(now-lastPulse>650){
-   triggerEffect(power);
-   lastPulse=now;
-  }
+  power=Math.min(1,Math.max(.12,(raw-threshold)/(threshold*3)));
+  if(now-lastEffect>440)trigger(power);
  }
-
- volume+=(power-volume)*.3;
+ volume+=(power-volume)*.35;
  meter.style.width=Math.min(100,volume*100)+"%";
-
  draw();
 }
 
 function draw(){
  ctx.save();
-
  if(shake>0){
-  ctx.translate(
-   (Math.random()-.5)*shake*DPR,
-   (Math.random()-.5)*shake*DPR
-  );
-  shake*=.82;
-  if(shake<.3)shake=0;
+  ctx.translate((Math.random()-.5)*shake*DPR,(Math.random()-.5)*shake*DPR);
+  shake*=.83;if(shake<.3)shake=0;
+ }
+ ctx.fillStyle="#000";
+ ctx.fillRect(-50,-50,W+100,H+100);
+
+ // フラッシュは一瞬だけ
+ if(flash>0){
+  ctx.fillStyle="rgba(255,255,255,"+(flash*.7)+")";
+  ctx.fillRect(-50,-50,W+100,H+100);
+  flash*=.55;if(flash<.02)flash=0;
  }
 
- ctx.fillStyle="#000";
- ctx.fillRect(-40,-40,W+80,H+80);
-
- // 光の輪
  for(let i=rings.length-1;i>=0;i--){
   const r=rings[i];
-  r.r+=(r.max-r.r)*.09;
-  r.life-=.022;
-  ctx.beginPath();
-  ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
-  ctx.strokeStyle=r.color;
+  r.r+=(r.max-r.r)*.10;
+  r.life-=.019;
   ctx.globalAlpha=Math.max(0,r.life);
+  ctx.strokeStyle=r.color;
   ctx.lineWidth=r.width*DPR;
-  ctx.stroke();
+  ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.stroke();
   if(r.life<=0)rings.splice(i,1);
  }
 
- // 光線・柱
  for(let i=beams.length-1;i>=0;i--){
-  const b=beams[i];
-  b.life-=.025;
+  const b=beams[i];b.life-=.025;
   ctx.globalAlpha=Math.max(0,b.life);
-  ctx.strokeStyle="#fff";
-  ctx.fillStyle="#fff";
-  ctx.lineWidth=(b.width||4)*DPR;
-
+  ctx.strokeStyle="#fff";ctx.fillStyle="#fff";
+  ctx.lineWidth=b.width;
   if(b.dx!==undefined){
-   ctx.beginPath();
-   ctx.moveTo(b.x,b.y);
-   ctx.lineTo(b.x+b.dx*W,b.y+b.dy*H);
-   ctx.stroke();
+   ctx.beginPath();ctx.moveTo(b.x,b.y);
+   ctx.lineTo(b.x+b.dx*W,b.y+b.dy*H);ctx.stroke();
   }else{
    ctx.fillRect(b.x-b.width/2,0,b.width,H);
   }
   if(b.life<=0)beams.splice(i,1);
  }
 
- // 粒子
+ for(let i=trails.length-1;i>=0;i--){
+  const t=trails[i];
+  t.x+=t.vx;t.y+=t.vy;t.life-=.018;
+  ctx.globalAlpha=Math.max(0,t.life);
+  ctx.strokeStyle="#fff";ctx.lineWidth=2*DPR;
+  ctx.beginPath();ctx.moveTo(t.x,t.y);
+  ctx.lineTo(t.x-t.vx*4,t.y-t.vy*4);ctx.stroke();
+  if(t.life<=0)trails.splice(i,1);
+ }
+
  for(let i=particles.length-1;i>=0;i--){
   const p=particles[i];
-  p.x+=p.vx;
-  p.y+=p.vy;
-  p.vx*=.985;
-  p.vy*=.985;
-  p.vy+=p.gravity||0;
-  p.life-=.016;
-
+  p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.vy*=.985;
+  p.vy+=p.gravity||0;p.life-=.013;
   ctx.globalAlpha=Math.max(0,p.life);
   ctx.fillStyle=p.color;
-  ctx.shadowBlur=10*DPR;
-  ctx.shadowColor=p.color;
-  ctx.beginPath();
-  ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
-  ctx.fill();
+  if(p.glow){ctx.shadowBlur=12*DPR;ctx.shadowColor=p.color;}
+  ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
   ctx.shadowBlur=0;
-
   if(p.life<=0)particles.splice(i,1);
  }
 
- // 雷
  for(let i=bolts.length-1;i>=0;i--){
-  const b=bolts[i];
-  b.life-=.09;
+  const b=bolts[i];b.life-=.075;
   ctx.globalAlpha=Math.max(0,b.life);
-  ctx.strokeStyle="#fff";
-  ctx.lineWidth=3*DPR;
-  ctx.shadowBlur=18*DPR;
-  ctx.shadowColor="#fff";
-  ctx.beginPath();
-  ctx.moveTo(b.points[0].x,b.points[0].y);
+  ctx.strokeStyle="#fff";ctx.lineWidth=3*DPR;
+  ctx.shadowBlur=18*DPR;ctx.shadowColor="#fff";
+  ctx.beginPath();ctx.moveTo(b.points[0].x,b.points[0].y);
   for(const p of b.points.slice(1))ctx.lineTo(p.x,p.y);
-  ctx.stroke();
-  ctx.shadowBlur=0;
+  ctx.stroke();ctx.shadowBlur=0;
   if(b.life<=0)bolts.splice(i,1);
  }
-
  ctx.globalAlpha=1;
  ctx.restore();
 }
 
 startBtn.addEventListener("click",startGame);
 testBtn.addEventListener("click",async()=>{
- try{
-  await initAudio();
-  testSound();
- }catch(e){
-  console.error(e);
- }
+ try{await initAudio();explosionSound();setTimeout(thunderSound,250);setTimeout(meteorSound,500);setTimeout(energySound,800);}
+ catch(e){console.error(e);}
 });
 </script>
 </body>
