@@ -9,403 +9,339 @@
 *{box-sizing:border-box}
 body{
  margin:0;min-height:100vh;
- font-family:system-ui,sans-serif;
- text-align:center;color:#655477;
- background:linear-gradient(150deg,#dff6ff,#f9e5f6,#fff1d9);
- overflow-x:hidden;
+ background:linear-gradient(160deg,#dff7ff,#fce7f3,#fff1d6);
+ font-family:"Arial","Hiragino Kaku Gothic ProN",sans-serif;
+ display:flex;justify-content:center;align-items:center;
+ color:#55445b;
 }
-header{padding:18px 10px 0}
-h1{margin:0;font-size:27px;letter-spacing:2px;color:#9676c2}
-.sub{font-size:10px;letter-spacing:3px;color:#b39ac9}
-#stage{height:340px;max-width:480px;margin:auto;position:relative}
-canvas{width:100%;height:100%;display:block}
-#status{
- position:absolute;bottom:5px;left:0;right:0;
- font-size:13px;font-weight:bold;color:#9875b5;
+.app{
+ width:100%;max-width:480px;min-height:100vh;
+ padding:18px 18px 26px;
+ display:flex;flex-direction:column;align-items:center;
 }
-.panel{
- width:92%;max-width:460px;margin:12px auto 24px;
- padding:15px;background:#ffffffdf;
- border-radius:24px;box-shadow:0 8px 25px #a88cb633;
+h1{font-size:25px;margin:8px 0 4px}
+.sub{font-size:13px;color:#927d9a;margin-bottom:8px}
+.stage{
+ width:100%;height:310px;position:relative;
+ display:flex;align-items:center;justify-content:center;
 }
-#conversation{
- height:125px;overflow-y:auto;text-align:left;
- background:#faf7ff;border-radius:14px;padding:9px;
- font-size:14px;line-height:1.5;
+.mascot{
+ width:190px;height:190px;position:relative;
+ animation:float 2.4s ease-in-out infinite;
 }
-.msg{padding:8px 11px;margin:5px 0;border-radius:12px;overflow-wrap:anywhere}
-.user{background:#e2f2ff;color:#45698b}
-.friend{background:#f4e7ff;color:#795a91}
+@keyframes float{
+ 0%,100%{transform:translateY(0)}
+ 50%{transform:translateY(-11px)}
+}
+.ear{
+ position:absolute;width:72px;height:105px;
+ background:linear-gradient(145deg,#fff,#f8dff0);
+ border:4px solid #fff;border-radius:55% 55% 45% 45%;
+ top:0;z-index:0;
+}
+.ear.left{left:7px;transform:rotate(-25deg)}
+.ear.right{right:7px;transform:rotate(25deg)}
+.face{
+ position:absolute;left:5px;top:28px;
+ width:180px;height:155px;
+ border-radius:48% 48% 45% 45%;
+ background:linear-gradient(145deg,#fff,#ffeaf4);
+ box-shadow:0 9px 22px #d5a9c955;
+ border:4px solid white;z-index:1;
+}
+.eye{
+ position:absolute;top:61px;width:13px;height:19px;
+ background:#514050;border-radius:50%;
+}
+.eye.left{left:48px}
+.eye.right{right:48px}
+.cheek{
+ position:absolute;top:91px;width:24px;height:12px;
+ background:#ffb2c7;border-radius:50%;opacity:.8;
+}
+.cheek.left{left:25px}
+.cheek.right{right:25px}
+.mouth{
+ position:absolute;left:50%;top:91px;
+ transform:translateX(-50%);
+ width:15px;height:9px;
+ border-bottom:3px solid #a66b85;
+ border-radius:50%;
+}
+.mouth.talking{
+ width:17px;height:20px;
+ background:#a85c79;border:0;border-radius:50%;
+ animation:talk .18s infinite alternate;
+}
+@keyframes talk{to{transform:translateX(-50%) scaleY(.5)}}
+.gem{
+ position:absolute;top:13px;left:50%;
+ transform:translateX(-50%) rotate(45deg);
+ width:19px;height:19px;background:#ffb8d5;
+ border:3px solid white;border-radius:5px;
+}
+.spark{
+ position:absolute;color:#fff;font-size:25px;
+ animation:twinkle 1.5s infinite alternate;
+}
+.s1{left:10%;top:35px}.s2{right:10%;top:75px}
+.s3{right:18%;bottom:30px}
+@keyframes twinkle{to{opacity:.25;transform:scale(.6) rotate(30deg)}}
+.bubble{
+ background:#fff;border-radius:22px;
+ padding:15px 18px;width:100%;
+ min-height:76px;text-align:center;
+ box-shadow:0 4px 15px #b88eaa22;
+ font-size:16px;line-height:1.6;
+ display:flex;align-items:center;justify-content:center;
+}
+.status{font-size:12px;color:#947e9b;margin:10px 0 8px;min-height:18px}
+.buttons{display:flex;gap:10px;width:100%;margin-top:8px}
 button{
- border:0;border-radius:16px;padding:14px;
- font-size:15px;font-weight:bold;cursor:pointer;
+ border:0;border-radius:18px;padding:16px 10px;
+ font-size:16px;font-weight:bold;cursor:pointer;
+ box-shadow:0 4px 10px #9d779533;
 }
-#mic{
- width:100%;margin-top:12px;color:white;
- background:linear-gradient(120deg,#a78be8,#7ebce8);
- box-shadow:0 5px 12px #a58ed655;
-}
-#mic.listening{
- background:linear-gradient(120deg,#f28cb6,#d77cb5);
- animation:pulse 1s infinite;
-}
-@keyframes pulse{50%{transform:scale(.98);opacity:.85}}
-#send{width:100%;margin-top:8px;background:#eee5fa;color:#765c9a}
+#mic{flex:1;background:#ff8fb8;color:white}
+#test{background:#fff;color:#9a6484}
+#stop{background:#eee4ef;color:#755d79}
+button:active{transform:scale(.97)}
+.inputrow{display:flex;width:100%;gap:8px;margin-top:13px}
 input{
- width:100%;padding:14px;margin-top:10px;
- border:2px solid #eadcf8;border-radius:14px;
- background:white;font-size:16px;outline:none;
+ flex:1;min-width:0;border:2px solid #f1d5e5;
+ border-radius:14px;padding:13px;font-size:15px;
+ outline:none;
 }
-.small{font-size:11px;color:#9a8bab;line-height:1.6;margin-top:10px}
+#send{background:#b7d9ff;color:#3c5e83;padding:12px 18px}
+.note{font-size:11px;color:#9a899f;text-align:center;line-height:1.6;margin-top:14px}
 </style>
 </head>
 <body>
-<header>
-<h1>ふわふわフレンド</h1>
-<div class="sub">BEYOND LITTLE FRIEND</div>
-</header>
+<div class="app">
+ <h1>ふわふわフレンド</h1>
+ <div class="sub">きみとおしゃべりする小さなおともだち</div>
 
-<div id="stage">
-<canvas id="pet"></canvas>
-<div id="status">こんにちは！お話ししよう！</div>
-</div>
+ <div class="stage">
+  <div class="spark s1">✦</div>
+  <div class="spark s2">✧</div>
+  <div class="spark s3">✦</div>
+  <div class="mascot">
+   <div class="ear left"></div>
+   <div class="ear right"></div>
+   <div class="face">
+    <div class="gem"></div>
+    <div class="eye left"></div>
+    <div class="eye right"></div>
+    <div class="cheek left"></div>
+    <div class="cheek right"></div>
+    <div class="mouth" id="mouth"></div>
+   </div>
+  </div>
+ </div>
 
-<div class="panel">
-<div id="conversation">
-<div class="msg friend">やっほー！ぼくといっぱいお話ししてね！🐾</div>
-</div>
-<button id="mic">🎤 お話しする</button>
-<input id="input" placeholder="ここに文字を入力してね">
-<button id="send">💗 お返事する</button>
-<div class="small">
-マイクを許可してね。声を認識できない場合は文字入力でも遊べるよ。
-</div>
+ <div class="bubble" id="message">
+  やっほー！ぼくとおしゃべりしよう！
+ </div>
+ <div class="status" id="status">「声を聞く」で音声テストができるよ</div>
+
+ <div class="buttons">
+  <button id="mic">🎤 おはなしする</button>
+  <button id="test">🔊 声を聞く</button>
+  <button id="stop">■ 停止</button>
+ </div>
+
+ <div class="inputrow">
+  <input id="typed" placeholder="ここに文字を入力してもOK">
+  <button id="send">送信</button>
+ </div>
+
+ <div class="note">
+  マイクを使うときはSafariのマイク使用を許可してね。<br>
+  音が出ないときはiPhoneの音量・消音設定も確認してね。
+ </div>
 </div>
 
 <script>
-const canvas=document.getElementById("pet");
-const ctx=canvas.getContext("2d");
-const status=document.getElementById("status");
-const mic=document.getElementById("mic");
-const input=document.getElementById("input");
-const conversation=document.getElementById("conversation");
+const message = document.getElementById("message");
+const statusText = document.getElementById("status");
+const mouth = document.getElementById("mouth");
+const micButton = document.getElementById("mic");
+const testButton = document.getElementById("test");
+const stopButton = document.getElementById("stop");
+const typed = document.getElementById("typed");
 
-let W=0,H=0,t=0;
-let speaking=false,listening=false;
-let blink=0,blinkTimer=0;
-let mouth=0;
-let wave=0;
+let recognition = null;
+let listening = false;
+let speaking = false;
 
-function resize(){
- const r=canvas.getBoundingClientRect();
- const d=Math.min(window.devicePixelRatio||1,2);
- canvas.width=Math.round(r.width*d);
- canvas.height=Math.round(r.height*d);
- W=r.width;H=r.height;
- ctx.setTransform(d,0,0,d,0,0);
+function setStatus(text){
+ statusText.textContent = text;
 }
-window.addEventListener("resize",resize);
-resize();
 
-function draw(){
- t+=.035;
- ctx.clearRect(0,0,W,H);
-
- const cx=W/2;
- const cy=155+Math.sin(t*2)*5;
-
- // 背景の星
- for(let i=0;i<20;i++){
-  const x=(i*73+Math.sin(t+i)*15)%W;
-  const y=(i*47+Math.cos(t*.8+i)*12)%H;
-  ctx.fillStyle=i%2?"#ffffffbb":"#e9c9f5aa";
-  ctx.beginPath();
-  ctx.arc(x,y,1.5+(i%3),0,Math.PI*2);
-  ctx.fill();
- }
-
- ctx.save();
- ctx.translate(cx,cy);
-
- // 影
- ctx.fillStyle="#aa91bb33";
- ctx.beginPath();
- ctx.ellipse(0,108,76,12,0,0,Math.PI*2);
- ctx.fill();
-
- // 耳
- for(let s of [-1,1]){
-  ctx.save();
-  ctx.translate(s*48,-62);
-  ctx.rotate(s*(.12+Math.sin(t*2)*.08));
-  ctx.fillStyle="#fff3ed";
-  ctx.beginPath();
-  ctx.ellipse(0,0,22,39,0,0,Math.PI*2);
-  ctx.fill();
-  ctx.fillStyle="#f5b7d1";
-  ctx.beginPath();
-  ctx.ellipse(0,0,11,26,0,0,Math.PI*2);
-  ctx.fill();
-  ctx.restore();
- }
-
- // 体
- const body=ctx.createRadialGradient(-25,-38,5,0,0,110);
- body.addColorStop(0,"#ffffff");
- body.addColorStop(.65,"#fffaf7");
- body.addColorStop(1,"#e6d7f4");
- ctx.fillStyle=body;
- ctx.shadowColor="#b99ad5";
- ctx.shadowBlur=22;
- ctx.beginPath();
- ctx.ellipse(0,0,83,91,0,0,Math.PI*2);
- ctx.fill();
- ctx.shadowBlur=0;
-
- // ほっぺ
- for(let s of [-1,1]){
-  ctx.fillStyle="#f4a7c5bb";
-  ctx.beginPath();
-  ctx.ellipse(s*52,23,13,8,0,0,Math.PI*2);
-  ctx.fill();
- }
-
- // 目の瞬き
- blinkTimer++;
- if(blinkTimer>125){
-  blink=1;
-  if(blinkTimer>133){
-   blink=0;blinkTimer=0;
-  }
- }
-
- for(let s of [-1,1]){
-  ctx.fillStyle="#51435e";
-  ctx.beginPath();
-  if(blink){
-   ctx.ellipse(s*29,-15,8,1.5,0,0,Math.PI*2);
-  }else{
-   ctx.ellipse(s*29,-15,8,12,0,0,Math.PI*2);
-  }
-  ctx.fill();
-
-  if(!blink){
-   ctx.fillStyle="white";
-   ctx.beginPath();
-   ctx.arc(s*29-2,-20,3,0,Math.PI*2);
-   ctx.fill();
-  }
- }
-
- // 口
- ctx.fillStyle="#b76f91";
- ctx.beginPath();
- ctx.ellipse(0,23,7,speaking?3+mouth:3,0,0,Math.PI*2);
- ctx.fill();
-
- // 前足
- for(let s of [-1,1]){
-  ctx.fillStyle="#f7e9ed";
-  ctx.beginPath();
-  ctx.ellipse(s*49,74,17,12,s*.2,0,Math.PI*2);
-  ctx.fill();
- }
-
- // 頭の飾り
- ctx.fillStyle="#e9b6dc";
- ctx.beginPath();
- ctx.arc(0,-84,10,0,Math.PI*2);
- ctx.fill();
- ctx.fillStyle="#fff";
- ctx.beginPath();
- ctx.arc(-3,-87,3,0,Math.PI*2);
- ctx.fill();
-
- // おしゃべり中の音符
- if(speaking){
-  ctx.fillStyle="#b28ce2";
-  ctx.font="bold 22px sans-serif";
-  ctx.fillText("♪",72,-65-Math.sin(t*5)*8);
-  ctx.fillText("♫",-90,-40-Math.cos(t*5)*8);
- }
-
- // 聞き取り中のキラキラ
- if(listening){
-  ctx.strokeStyle="#e99bc7";
-  ctx.lineWidth=3;
-  ctx.beginPath();
-  ctx.arc(0,0,100+Math.sin(t*5)*5,0,Math.PI*2);
-  ctx.stroke();
- }
-
- ctx.restore();
-
- mouth=speaking?Math.abs(Math.sin(t*12))*10:0;
- requestAnimationFrame(draw);
-}
-draw();
-
-function addMessage(type,text){
- const div=document.createElement("div");
- div.className="msg "+(type==="user"?"user":"friend");
- div.textContent=(type==="user"?"あなた：":"ふわふわ：")+text;
- conversation.appendChild(div);
- conversation.scrollTop=conversation.scrollHeight;
+function setMessage(text){
+ message.textContent = text;
 }
 
 function speak(text){
- if(!window.speechSynthesis){
-  status.textContent="音声読み上げに対応していないよ";
+ if(!("speechSynthesis" in window)){
+  setStatus("このブラウザでは音声読み上げに対応していないみたい");
   return;
  }
 
- speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(text);
- u.lang="ja-JP";
- u.rate=.95;
- u.pitch=1.3;
- u.volume=1;
+ window.speechSynthesis.cancel();
+ speaking = true;
+ mouth.classList.add("talking");
+ setMessage(text);
+ setStatus("おしゃべり中だよ！");
 
- const voices=speechSynthesis.getVoices();
- const v=voices.find(x=>x.lang==="ja-JP")||
-         voices.find(x=>x.lang.startsWith("ja"));
- if(v)u.voice=v;
+ const utter = new SpeechSynthesisUtterance(text);
+ utter.lang = "ja-JP";
+ utter.rate = 0.92;
+ utter.pitch = 1.25;
+ utter.volume = 1;
 
- u.onstart=()=>{
-  speaking=true;
-  status.textContent="おしゃべりしているよ！";
+ const voices = window.speechSynthesis.getVoices();
+ const japanese = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ja"));
+ if(japanese) utter.voice = japanese;
+
+ utter.onend = () => {
+  speaking = false;
+  mouth.classList.remove("talking");
+  setStatus("またおはなししてね！");
  };
- u.onend=()=>{
-  speaking=false;
-  status.textContent="次はなにをお話しする？";
+ utter.onerror = () => {
+  speaking = false;
+  mouth.classList.remove("talking");
+  setStatus("音声が再生できなかったよ。音量を確認してね");
  };
- u.onerror=()=>{
-  speaking=false;
-  status.textContent="声が出せなかったよ";
- };
- speechSynthesis.speak(u);
+
+ window.speechSynthesis.speak(utter);
 }
 
-function answer(text){
- const q=text.toLowerCase();
- let a;
+function replyTo(text){
+ const t = text.toLowerCase();
+ let answer;
 
- if(/こんにちは|やあ|おはよう|こんばんは/.test(q))
-  a="こんにちはー！会えてうれしいな！";
- else if(/名前/.test(q))
-  a="ぼくの名前はまだないんだ！名前をつけてくれる？";
- else if(/好き/.test(q))
-  a="ぼくは、みんなとおしゃべりすることが大好き！";
- else if(/かわいい|可愛い/.test(q))
-  a="えへへ！ありがとう！うれしいな！";
- else if(/ごはん|食べ物|お腹/.test(q))
-  a="おいしいものをいっぱい食べたいなー！";
- else if(/遊ぼ|遊び|ゲーム/.test(q))
-  a="やったー！一緒に遊ぼう！何して遊ぶ？";
- else if(/眠い|寝る|おやすみ/.test(q))
-  a="おやすみなさい！いい夢を見てね！";
- else if(/ありがとう/.test(q))
-  a="どういたしまして！またいっぱいお話ししようね！";
- else if(/色/.test(q))
-  a="ぼくはキラキラした色が好きだよ！";
- else if(/何歳|年齢/.test(q))
-  a="ぼくは生まれたばかりだから、まだ年齢はわからないんだ！";
- else if(/バイバイ|さようなら/.test(q))
-  a="またねー！絶対また遊びに来てね！";
- else if(/元気/.test(q))
-  a="もちろん元気いっぱいだよ！君は元気かな？";
- else{
-  const list=[
-   "そうなんだ！もっと教えてほしいな！",
+ if(/こんにちは|やっほ|おはよう|こんばんは/.test(t)){
+  answer = "やっほー！会えてうれしいな！今日は何して遊ぶ？";
+ }else if(/名前/.test(t)){
+  answer = "ぼくはふわふわフレンド！きみのおともだちだよ！";
+ }else if(/好き/.test(t)){
+  answer = "えへへ！ぼくもきみとおしゃべりするのが大好き！";
+ }else if(/遊ぼ|遊び|ゲーム/.test(t)){
+  answer = "いいねいいね！いっぱい遊ぼう！何して遊ぶ？";
+ }else if(/眠|寝る|おやすみ/.test(t)){
+  answer = "そっかぁ。ゆっくり休んでね。いい夢が見られますように！";
+ }else if(/ありがとう/.test(t)){
+  answer = "どういたしまして！またいつでもお話ししてね！";
+ }else if(/かわいい/.test(t)){
+  answer = "ほんと？えへへ！もっとかわいくなっちゃおうかな！";
+ }else if(/嫌|いや/.test(t)){
+  answer = "そっかぁ。無理しなくていいよ。ぼくはここにいるからね！";
+ }else if(/好きな食べ物|食べ物/.test(t)){
+  answer = "ぼくは甘くておいしいものが好き！きみは何が好き？";
+ }else if(/何歳|年齢/.test(t)){
+  answer = "ぼくは生まれたばかりだから、まだまだ赤ちゃんみたいなものだよ！";
+ }else{
+  const answers = [
+   "そうなんだ！もっと聞かせて！",
    "へえー！それってどんな感じなの？",
-   "ぼくも気になる！もう少しお話しして！",
-   "わあ！おもしろそうだね！",
-   "うんうん！ちゃんと聞いているよ！",
-   "それでそれで？続きが聞きたいな！",
-   "君とお話しできて楽しいな！",
-   "すごーい！もっと聞かせて！"
+   "うんうん！きみのお話を聞くの楽しいな！",
+   "なるほどね！ぼくも一緒に考えてみるよ！",
+   "わあ！それはおもしろそうだね！",
+   "そっかそっか！それでどうなったの？",
+   "きみとお話しできてうれしいな！"
   ];
-  a=list[Math.floor(Math.random()*list.length)];
+  answer = answers[Math.floor(Math.random()*answers.length)];
+ }
+ speak(answer);
+}
+
+function startRecognition(){
+ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+ if(!SR){
+  setStatus("このSafariでは音声認識が使えないみたい。下の文字入力でお話しできるよ");
+  setMessage("マイクで聞き取れなかったら、文字で話しかけてね！");
+  return;
  }
 
- addMessage("friend",a);
- speak(a);
+ if(listening) {
+  try{recognition.stop()}catch(e){}
+  return;
+ }
+
+ window.speechSynthesis.cancel();
+ recognition = new SR();
+ recognition.lang = "ja-JP";
+ recognition.continuous = false;
+ recognition.interimResults = false;
+ recognition.maxAlternatives = 1;
+
+ recognition.onstart = () => {
+  listening = true;
+  micButton.textContent = "🎤 聞いてるよ…";
+  setStatus("おはなししてね！");
+  setMessage("うんうん、聞いてるよ！");
+ };
+
+ recognition.onresult = (event) => {
+  const heard = event.results[0][0].transcript;
+  setMessage("「" + heard + "」");
+  setStatus("お返事を考えてるよ…");
+  setTimeout(() => replyTo(heard), 350);
+ };
+
+ recognition.onerror = (event) => {
+  let msg = "マイクでうまく聞き取れなかったよ";
+  if(event.error === "not-allowed") msg = "マイクが許可されていないよ。Safariの設定を確認してね";
+  if(event.error === "no-speech") msg = "声が聞こえなかったよ。もう一度話してね";
+  if(event.error === "network") msg = "音声認識の通信に失敗したよ";
+  setStatus(msg);
+ };
+
+ recognition.onend = () => {
+  listening = false;
+  micButton.textContent = "🎤 おはなしする";
+ };
+
+ try{
+  recognition.start();
+ }catch(e){
+  listening = false;
+  micButton.textContent = "🎤 おはなしする";
+  setStatus("マイクを開始できなかったよ。もう一度押してね");
+ }
 }
 
-function send(){
- const v=input.value.trim();
- if(!v)return;
- addMessage("user",v);
- input.value="";
- answer(v);
-}
+micButton.addEventListener("click", startRecognition);
 
-document.getElementById("send").addEventListener("click",send);
-input.addEventListener("keydown",e=>{
- if(e.key==="Enter")send();
+testButton.addEventListener("click", () => {
+ speak("こんにちは！ぼくの声、ちゃんと聞こえるかな？きみとお話しできてうれしいな！");
 });
 
-// 音声認識
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null;
+stopButton.addEventListener("click", () => {
+ if(recognition && listening){
+  try{recognition.stop()}catch(e){}
+ }
+ window.speechSynthesis.cancel();
+ listening = false;
+ speaking = false;
+ mouth.classList.remove("talking");
+ micButton.textContent = "🎤 おはなしする";
+ setStatus("停止したよ");
+});
 
-if(SR){
- rec=new SR();
- rec.lang="ja-JP";
- rec.continuous=false;
- rec.interimResults=false;
- rec.maxAlternatives=1;
-
- rec.onstart=()=>{
-  listening=true;
-  mic.classList.add("listening");
-  mic.textContent="🔴 聞いているよ！";
-  status.textContent="お話ししてね！";
- };
-
- rec.onresult=e=>{
-  const v=e.results[0][0].transcript;
-  if(v){
-   addMessage("user",v);
-   answer(v);
-  }
- };
-
- rec.onerror=e=>{
-  status.textContent=e.error==="not-allowed"
-   ?"マイクを許可してね"
-   :"聞き取れなかったよ。もう一度！";
- };
-
- rec.onend=()=>{
-  listening=false;
-  mic.classList.remove("listening");
-  mic.textContent="🎤 お話しする";
- };
-
- mic.addEventListener("click",()=>{
-  if(listening){
-   rec.stop();
-   return;
-  }
-  try{
-   speechSynthesis.cancel();
-   rec.start();
-  }catch(e){
-   status.textContent="少し待ってから押してね";
-  }
- });
-}else{
- mic.textContent="🎤 音声認識非対応（文字入力で遊べるよ）";
- mic.disabled=true;
+function sendText(){
+ const text = typed.value.trim();
+ if(!text) return;
+ typed.value = "";
+ replyTo(text);
 }
-
-if(window.speechSynthesis){
- speechSynthesis.getVoices();
- speechSynthesis.onvoiceschanged=()=>{
-  speechSynthesis.getVoices();
- };
-}
+document.getElementById("send").addEventListener("click", sendText);
+typed.addEventListener("keydown", e => {
+ if(e.key === "Enter") sendText();
+});
 </script>
 </body>
 </html>
