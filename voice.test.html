@@ -3,103 +3,309 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Voice Test</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Monster</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;min-height:100vh;
- background:linear-gradient(160deg,#201b3d,#594477);
+ margin:0;min-height:100vh;overflow:hidden;
+ background:radial-gradient(circle at 50% 35%,#554879,#211b3c 75%);
  color:white;font-family:sans-serif;
  display:flex;align-items:center;justify-content:center;
- padding:20px;text-align:center;
+ touch-action:manipulation;
 }
-main{width:100%;max-width:430px}
-.monster{font-size:110px;animation:bounce 2s infinite}
-@keyframes bounce{
- 0%,100%{transform:translateY(0)}
- 50%{transform:translateY(-12px)}
+#stage{
+ width:100%;height:100vh;min-height:500px;
+ display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ padding:20px;gap:25px;
 }
-textarea{
- width:100%;height:100px;padding:15px;
- border:0;border-radius:16px;font-size:18px;
+#bubble{
+ width:min(88%,380px);min-height:75px;
+ display:flex;align-items:center;justify-content:center;
+ text-align:center;padding:16px;
+ border-radius:22px;
+ background:#ffffffeb;color:#403451;
+ font-size:18px;font-weight:bold;
+ box-shadow:0 8px 25px #0004;
+ line-height:1.5;
 }
-button{
- width:100%;padding:18px;margin-top:12px;
- border:0;border-radius:16px;
- background:#f5a9d0;color:#392345;
- font-size:20px;font-weight:bold;
+#monster{
+ width:270px;height:285px;position:relative;
+ cursor:pointer;flex-shrink:0;
+ animation:float 3s ease-in-out infinite;
 }
-#status{
- margin-top:18px;padding:15px;
- background:#ffffff20;border-radius:14px;
- min-height:55px;line-height:1.6;
+.body{
+ position:absolute;left:20px;top:45px;
+ width:230px;height:215px;
+ border-radius:48% 48% 43% 43%;
+ background:radial-gradient(circle at 35% 25%,#fff5ff,#d9baff 45%,#9b76d5);
+ box-shadow:inset -12px -12px 20px #7754a9,
+ 0 15px 30px #08051b77;
 }
+.horn{
+ position:absolute;top:25px;width:55px;height:65px;
+ background:linear-gradient(130deg,#fff1f7,#d8a9f5);
+ clip-path:polygon(50% 0,100% 100%,0 100%);
+}
+.horn.left{left:45px;transform:rotate(-18deg)}
+.horn.right{right:45px;transform:rotate(18deg)}
+.eye{
+ position:absolute;top:115px;width:27px;height:37px;
+ border-radius:50%;background:#332447;
+ box-shadow:inset 6px 5px 0 white;
+}
+.eye.left{left:77px}
+.eye.right{right:77px}
+.cheek{
+ position:absolute;top:160px;width:35px;height:17px;
+ border-radius:50%;background:#f69acb;opacity:.8;
+ filter:blur(2px);
+}
+.cheek.left{left:40px}
+.cheek.right{right:40px}
+.mouth{
+ position:absolute;left:50%;top:166px;
+ width:30px;height:15px;transform:translateX(-50%);
+ border-bottom:5px solid #75446d;
+ border-radius:50%;
+}
+#monster.talking .mouth{
+ height:27px;width:24px;
+ background:#8d426e;
+ border:4px solid #75446d;
+ border-radius:50%;
+ animation:talk .18s infinite alternate;
+}
+.foot{
+ position:absolute;bottom:0;width:70px;height:36px;
+ border-radius:50%;background:#b18cdd;
+}
+.foot.left{left:45px}
+.foot.right{right:45px}
+#hint{font-size:14px;color:#e6dafa;text-align:center}
+@keyframes float{
+ 0%,100%{transform:translateY(0) rotate(-1deg)}
+ 50%{transform:translateY(-13px) rotate(1deg)}
+}
+@keyframes talk{
+ from{transform:translateX(-50%) scaleY(.55)}
+ to{transform:translateX(-50%) scaleY(1.25)}
+}
+#monster.listening{animation:float .8s ease-in-out infinite}
+#monster.listening .body{box-shadow:0 0 35px #d9baffaa,inset -12px -12px 20px #7754a9}
 </style>
 </head>
 <body>
-<main>
- <div class="monster" id="monster">👾</div>
- <h2>ぼくとおしゃべりしよう！</h2>
- <textarea id="message">こんにちは！ぼくはモンスターだよ！</textarea>
- <button onclick="talk()">🔊 おしゃべりする！</button>
- <button onclick="stopTalk()" style="background:#8f82ae;color:white">
-  とめる
- </button>
- <div id="status">お話しする言葉を入力してね！</div>
-</main>
+<div id="stage">
+
+ <div id="bubble">やっほー！ぼくとお話ししよう！</div>
+
+ <div id="monster" role="button" aria-label="モンスターをタップしてお話しする">
+  <div class="horn left"></div>
+  <div class="horn right"></div>
+  <div class="body">
+   <div class="eye left"></div>
+   <div class="eye right"></div>
+   <div class="cheek left"></div>
+   <div class="cheek right"></div>
+   <div class="mouth"></div>
+  </div>
+  <div class="foot left"></div>
+  <div class="foot right"></div>
+ </div>
+
+ <div id="hint">モンスターをタップして話しかけてね！</div>
+
+</div>
 
 <script>
-const message = document.getElementById("message");
-const statusBox = document.getElementById("status");
-const monster = document.getElementById("monster");
+const monster=document.getElementById("monster");
+const bubble=document.getElementById("bubble");
+const hint=document.getElementById("hint");
 
-function talk(){
- if(!("speechSynthesis" in window)){
-  statusBox.textContent="このブラウザは音声に対応していないみたい。";
-  return;
- }
+const SpeechRecognition =
+ window.SpeechRecognition || window.webkitSpeechRecognition;
 
- const text = message.value.trim();
- if(!text){
-  statusBox.textContent="言葉を入力してね！";
-  return;
- }
+let active=false;
+let speaking=false;
+let recognition=null;
+let restartTimer=null;
+let lastTranscript="";
+
+function say(text){
+ speaking=true;
+ bubble.textContent=text;
+ monster.classList.remove("listening");
+ monster.classList.add("talking");
+ hint.textContent="おしゃべり中だよ！";
 
  speechSynthesis.cancel();
 
- const utterance = new SpeechSynthesisUtterance(text);
+ const utterance=new SpeechSynthesisUtterance(text);
  utterance.lang="ja-JP";
  utterance.rate=0.95;
  utterance.pitch=1.2;
 
  const voices=speechSynthesis.getVoices();
- const japanese=voices.find(v=>v.lang.toLowerCase()==="ja-jp")
+ const ja=voices.find(v=>v.lang.toLowerCase()==="ja-jp")
   ||voices.find(v=>v.lang.toLowerCase().startsWith("ja"));
+ if(ja) utterance.voice=ja;
 
- if(japanese) utterance.voice=japanese;
-
- utterance.onstart=()=>{
-  statusBox.textContent="ぼくがおしゃべりしてるよ！";
-  monster.textContent="😆";
- };
  utterance.onend=()=>{
-  statusBox.textContent="お話しできたよ！";
-  monster.textContent="👾";
- };
- utterance.onerror=(e)=>{
-  statusBox.textContent="音声エラー："+e.error;
-  monster.textContent="😵";
+  speaking=false;
+  monster.classList.remove("talking");
+  if(active){
+   bubble.textContent="うんうん！もっとお話しして！";
+   startListening();
+  }else{
+   hint.textContent="またタップしてね！";
+  }
  };
 
+ utterance.onerror=(e)=>{
+  speaking=false;
+  monster.classList.remove("talking");
+  bubble.textContent="あれ？声が出なかったよ。もう一度タップしてね！";
+  hint.textContent="音声エラー："+e.error;
+  active=false;
+ };
  speechSynthesis.speak(utterance);
 }
 
-function stopTalk(){
- speechSynthesis.cancel();
- monster.textContent="👾";
- statusBox.textContent="おしゃべりを止めたよ！";
+function makeReply(text){
+ const t=text.toLowerCase();
+
+ if(/こんにちは|おはよう|こんばんは|やっほ|こんちは/.test(t))
+  return "こんにちはー！会えてうれしいよ！";
+ if(/名前|なまえ/.test(t))
+  return "ぼくの名前は、ふわふわモンスターだよ！";
+ if(/何歳|なんさい|年齢/.test(t))
+  return "ぼくは生まれたばかりなんだ！";
+ if(/好き|すき/.test(t))
+  return "ぼくは楽しいことが大好き！きみは何が好き？";
+ if(/嫌い|きらい/.test(t))
+  return "そっかー！ぼくはきみのお話を聞くのが好きだよ！";
+ if(/ありがとう|ありがと/.test(t))
+  return "どういたしまして！えへへ！";
+ if(/ばいばい|さようなら|またね/.test(t))
+  return "また遊ぼうね！ばいばーい！";
+ if(/おもしろ|面白/.test(t))
+  return "えへへ！ぼくも楽しいよ！";
+ if(/かわいい|可愛い/.test(t))
+  return "ほんと？うれしいなー！";
+ if(/お腹|おなか|ごはん/.test(t))
+  return "おいしいもの食べたいねー！";
+ if(/眠い|ねむい|寝る/.test(t))
+  return "ゆっくり休んでね！ぼくも少し眠くなってきたよ！";
+ if(/遊ぼ|あそぼ|ゲーム/.test(t))
+  return "やったー！一緒に遊ぼう！";
+ if(/好きな色|色は/.test(t))
+  return "ぼくは紫色が好きだよ！";
+ if(/誰|だれ/.test(t))
+  return "ぼくはきみのお友だちだよ！";
+ if(/元気/.test(t))
+  return "もちろん元気いっぱいだよ！きみは元気？";
+ if(/パパ|お父さん/.test(t))
+  return "パパにもこんにちはって言ってね！";
+ if(/ママ|お母さん/.test(t))
+  return "ママにもよろしくね！";
+
+ const replies=[
+  "そうなんだー！もっと聞かせて！",
+  "えー！それはすごいね！",
+  "うんうん！ぼくもそう思うよ！",
+  "なるほどー！それでそれで？",
+  "わあ！もっとお話ししたいな！",
+  "へえー！初めて聞いたよ！",
+  "えへへ！きみとお話しするの楽しい！"
+ ];
+ return replies[Math.floor(Math.random()*replies.length)];
 }
+
+function startListening(){
+ if(!active || speaking)return;
+
+ if(!SpeechRecognition){
+  bubble.textContent="ごめんね！このSafariでは音声認識が使えないみたい。";
+  hint.textContent="音声認識に対応していないよ。";
+  active=false;
+  return;
+ }
+
+ try{
+  recognition=new SpeechRecognition();
+  recognition.lang="ja-JP";
+  recognition.continuous=false;
+  recognition.interimResults=false;
+  recognition.maxAlternatives=1;
+
+  let transcript="";
+
+  recognition.onstart=()=>{
+   monster.classList.add("listening");
+   hint.textContent="聞いてるよ！お話ししてね！";
+  };
+
+  recognition.onresult=(event)=>{
+   transcript=event.results[0][0].transcript.trim();
+   lastTranscript=transcript;
+   bubble.textContent="「"+transcript+"」";
+  };
+
+  recognition.onerror=(event)=>{
+   monster.classList.remove("listening");
+   if(event.error==="not-allowed" || event.error==="service-not-allowed"){
+    active=false;
+    bubble.textContent="マイクが使えないみたい。Safariのマイク許可を確認してね。";
+    hint.textContent="マイクの使用を許可してね。";
+   }else if(event.error==="network"){
+    bubble.textContent="通信の調子が悪いみたい。";
+    hint.textContent="もう一度モンスターをタップしてね。";
+    active=false;
+   }
+  };
+
+  recognition.onend=()=>{
+   monster.classList.remove("listening");
+   if(!active || speaking)return;
+
+   if(transcript){
+    const reply=makeReply(transcript);
+    setTimeout(()=>{if(active)say(reply)},350);
+   }else{
+    hint.textContent="聞き取れなかったよ。もう一度お話ししてね！";
+    clearTimeout(restartTimer);
+    restartTimer=setTimeout(startListening,700);
+   }
+  };
+
+  recognition.start();
+ }catch(e){
+  hint.textContent="マイクを開始できなかったよ。もう一度タップしてね。";
+ }
+}
+
+monster.addEventListener("click",()=>{
+ if(active){
+  if(speaking){
+   speechSynthesis.cancel();
+   speaking=false;
+   monster.classList.remove("talking");
+  }
+  try{if(recognition)recognition.abort()}catch(e){}
+  active=false;
+  clearTimeout(restartTimer);
+  bubble.textContent="またお話ししようね！";
+  hint.textContent="もう一度タップしてね！";
+  return;
+ }
+
+ active=true;
+ bubble.textContent="わーい！お話ししよう！";
+ hint.textContent="マイクを準備しているよ！";
+ startListening();
+});
 </script>
 </body>
 </html>
