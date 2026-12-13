@@ -4,280 +4,405 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>HINATA VOICE</title>
+<title>BEYOND BABY FX</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;touch-action:none}
-canvas{display:block;width:100%;height:100%;background:#000}
-#start{position:fixed;inset:0;background:#000;color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:25px;font-family:sans-serif}
-h1{font-size:36px;letter-spacing:8px}
-p{font-size:13px;letter-spacing:3px;color:#aaa}
-button{background:white;color:black;border:0;border-radius:40px;padding:18px 55px;font-size:18px;font-weight:bold}
-#level{position:fixed;top:20px;width:100%;text-align:center;color:#555;font:11px sans-serif;letter-spacing:4px;pointer-events:none}
+html,body{
+ margin:0;width:100%;height:100%;overflow:hidden;
+ background:#000;color:#fff;
+ font-family:Arial,sans-serif;
+ touch-action:none;
+}
+canvas{display:block;width:100%;height:100%}
+#panel{
+ position:fixed;inset:0;display:flex;
+ flex-direction:column;align-items:center;
+ justify-content:center;background:#000;
+ z-index:5;gap:18px;
+}
+h1{font-size:25px;letter-spacing:5px;margin:0}
+button{
+ border:1px solid #fff;background:#fff;color:#000;
+ border-radius:40px;padding:16px 35px;
+ font-size:17px;font-weight:bold;
+}
+#test{display:none;background:#111;color:white}
+#status{
+ position:fixed;top:18px;left:0;width:100%;
+ text-align:center;color:#aaa;font-size:12px;
+ pointer-events:none;letter-spacing:2px;
+}
+#volume{
+ position:fixed;bottom:20px;left:8%;width:84%;
+ height:4px;background:#222;border-radius:10px;
+ overflow:hidden;pointer-events:none;
+}
+#meter{height:100%;width:0;background:white}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="level">HINATA VOICE</div>
-<div id="start">
-<h1>HINATA</h1>
-<p>YOUR VOICE IS POWER</p>
-<button id="startBtn">START</button>
+<canvas id="c"></canvas>
+<div id="status">BEYOND BABY FX</div>
+<div id="volume"><div id="meter"></div></div>
+
+<div id="panel">
+ <h1>BEYOND BABY FX</h1>
+ <div style="color:#888;font-size:13px">声で世界が爆発する。</div>
+ <button id="start">START</button>
+ <button id="test">音チェック 🔊</button>
+ <div id="message" style="font-size:12px;color:#777">
+  STARTを押してマイクを許可してね
+ </div>
 </div>
+
 <script>
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-let W,H,cx,cy,audio,analyser,data;
-let volume=0,power=0;
-let particles=[],rings=[],lightnings=[],colorParticles=[];
-let time=0,shake=0,flash=0,active=false;
-let lastBurst=0,lastColorExplosion=0,noiseFloor=.002;
-let master=null;
+const canvas=document.getElementById("c");
+const ctx2=canvas.getContext("2d");
+const panel=document.getElementById("panel");
+const startBtn=document.getElementById("start");
+const testBtn=document.getElementById("test");
+const message=document.getElementById("message");
+const meter=document.getElementById("meter");
 
-// AUDIO ENGINE
-function initSound(){
-master=audio.createGain();
-master.gain.value=.65;
-master.connect(audio.destination);
-}
-
-function tone(freq,duration,type="sine",volume=.2,slide=0){
-if(!audio||!master)return;
-const osc=audio.createOscillator();
-const gain=audio.createGain();
-const now=audio.currentTime;
-osc.type=type;
-osc.frequency.setValueAtTime(freq,now);
-if(slide)osc.frequency.exponentialRampToValueAtTime(Math.max(20,freq+slide),now+duration);
-gain.gain.setValueAtTime(volume,now);
-gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-osc.connect(gain);
-gain.connect(master);
-osc.start(now);
-osc.stop(now+duration+.03);
-}
-
-function noise(duration,volume,filterFreq=1200){
-if(!audio||!master)return;
-const size=Math.floor(audio.sampleRate*duration);
-const buffer=audio.createBuffer(1,size,audio.sampleRate);
-const channel=buffer.getChannelData(0);
-for(let i=0;i<size;i++)channel[i]=Math.random()*2-1;
-const source=audio.createBufferSource();
-source.buffer=buffer;
-const filter=audio.createBiquadFilter();
-filter.type="lowpass";
-filter.frequency.value=filterFreq;
-const gain=audio.createGain();
-const now=audio.currentTime;
-gain.gain.setValueAtTime(volume,now);
-gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-source.connect(filter);
-filter.connect(gain);
-gain.connect(master);
-source.start(now);
-}
-
-function soundExplosion(p){
-tone(100,.55,"sine",.65,-85);
-tone(48,.7,"sine",.65,-25);
-noise(.35,.45,1800);
-tone(700,.13,"triangle",.2, -550);
-}
-
-function soundLightning(){
-noise(.24,.45,5000);
-tone(180,.3,"sawtooth",.2,-140);
-tone(1100,.12,"square",.12,-700);
-}
-
-function soundRing(p){
-tone(450+p*500,.3,"sine",.13,800+p*1200);
-}
-
-function soundSparkle(){
-tone(rand(1200,2200),.16,"sine",.09,500);
-}
-
-function soundColor(){
-tone(65,.9,"sine",.75,-45);
-tone(130,.7,"sawtooth",.25,-100);
-noise(.7,.5,3500);
-tone(1400,.5,"sawtooth",.2,1800);
-tone(2200,.35,"sine",.15,-1000);
-}
-
+let W,H;
 function resize(){
-W=canvas.width=innerWidth;
-H=canvas.height=innerHeight;
-cx=W/2;cy=H/2;
+ W=canvas.width=innerWidth*devicePixelRatio;
+ H=canvas.height=innerHeight*devicePixelRatio;
 }
 resize();
-window.addEventListener("resize",resize);
-const rand=(a,b)=>Math.random()*(b-a)+a;
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+addEventListener("resize",resize);
 
-async function start(){
-try{
-const stream=await navigator.mediaDevices.getUserMedia({
-audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}
+let audio=null,master=null,analyser=null;
+let data=null,micStream=null;
+let running=false;
+let volume=0,noiseFloor=.002;
+let lastEffect=0,lastColor=0;
+let particles=[],rings=[],bolts=[];
+let shake=0;
+let colorMode=false;
+
+function initAudio(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC) throw new Error("このブラウザは音声に対応していません");
+
+ if(!audio){
+  audio=new AC();
+  master=audio.createGain();
+  master.gain.value=.30;
+
+  const compressor=audio.createDynamicsCompressor();
+  compressor.threshold.value=-18;
+  compressor.knee.value=15;
+  compressor.ratio.value=5;
+  compressor.attack.value=.003;
+  compressor.release.value=.2;
+
+  master.connect(compressor);
+  compressor.connect(audio.destination);
+ }
+ return audio.resume();
+}
+
+function tone(freq,duration,type="sine",vol=.3,slide=0){
+ if(!audio||audio.state!=="running")return;
+ const now=audio.currentTime;
+ const osc=audio.createOscillator();
+ const gain=audio.createGain();
+
+ osc.type=type;
+ osc.frequency.setValueAtTime(Math.max(20,freq),now);
+ if(slide!==0){
+  osc.frequency.exponentialRampToValueAtTime(
+   Math.max(20,freq+slide),now+duration
+  );
+ }
+ gain.gain.setValueAtTime(.001,now);
+ gain.gain.linearRampToValueAtTime(vol,now+.012);
+ gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+
+ osc.connect(gain);
+ gain.connect(master);
+ osc.start(now);
+ osc.stop(now+duration+.03);
+}
+
+function noiseSound(duration=.3,vol=.3,filter=1200){
+ if(!audio||audio.state!=="running")return;
+ const now=audio.currentTime;
+ const length=Math.max(1,Math.floor(audio.sampleRate*duration));
+ const buffer=audio.createBuffer(1,length,audio.sampleRate);
+ const channel=buffer.getChannelData(0);
+
+ for(let i=0;i<length;i++){
+  channel[i]=(Math.random()*2-1);
+ }
+
+ const src=audio.createBufferSource();
+ const filterNode=audio.createBiquadFilter();
+ const gain=audio.createGain();
+
+ src.buffer=buffer;
+ filterNode.type="lowpass";
+ filterNode.frequency.value=filter;
+ gain.gain.setValueAtTime(vol,now);
+ gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+
+ src.connect(filterNode);
+ filterNode.connect(gain);
+ gain.connect(master);
+ src.start(now);
+ src.stop(now+duration);
+}
+
+function explosionSound(){
+ tone(105,.55,"sine",.65,-75);
+ tone(48,.7,"sine",.65,-25);
+ noiseSound(.42,.55,900);
+ tone(700,.09,"triangle",.16,-500);
+}
+
+function lightningSound(){
+ noiseSound(.35,.65,4500);
+ tone(180,.25,"sawtooth",.25,700);
+ tone(90,.4,"square",.12,-55);
+}
+
+function ringSound(){
+ tone(620,.35,"sine",.22,850);
+ tone(950,.3,"triangle",.12,500);
+}
+
+function sparkleSound(){
+ tone(1100,.12,"sine",.12,900);
+ tone(1700,.18,"sine",.08,600);
+}
+
+function colorSound(){
+ tone(75,.65,"sine",.55,-45);
+ tone(240,.4,"sawtooth",.25,900);
+ noiseSound(.45,.35,2500);
+ tone(900,.35,"triangle",.15,1300);
+}
+
+function testSound(){
+ explosionSound();
+ setTimeout(lightningSound,250);
+ setTimeout(sparkleSound,500);
+}
+
+function burst(x,y,power,color="#fff"){
+ const count=Math.floor(20+power*65);
+ for(let i=0;i<count;i++){
+  const a=Math.random()*Math.PI*2;
+  const speed=(Math.random()*5+2)*devicePixelRatio*(.5+power);
+  particles.push({
+   x,y,
+   vx:Math.cos(a)*speed,
+   vy:Math.sin(a)*speed,
+   life:1,
+   size:(Math.random()*3+1)*devicePixelRatio,
+   color
+  });
+ }
+ rings.push({
+  x,y,r:5,
+  max:(100+power*280)*devicePixelRatio,
+  life:1,color
+ });
+ shake=Math.min(22,shake+power*12);
+}
+
+function lightning(){
+ const x=Math.random()*W;
+ const y=0;
+ let points=[{x,y}];
+ let px=x,py=y;
+ for(let i=0;i<9;i++){
+  px+=(Math.random()-.5)*W*.15;
+  py+=H*.12;
+  points.push({x:px,y:py});
+ }
+ bolts.push({points,life:1});
+}
+
+function triggerEffect(power){
+ const now=performance.now();
+ if(now-lastEffect<450)return;
+ lastEffect=now;
+
+ const x=W*(.25+Math.random()*.5);
+ const y=H*(.25+Math.random()*.5);
+
+ if(power>.55){
+  explosionSound();
+  burst(x,y,power);
+  lightning();
+ }else if(power>.23){
+  lightningSound();
+  lightning();
+  burst(x,y,power);
+ }else{
+  ringSound();
+  rings.push({
+   x:W/2,y:H/2,r:5,
+   max:Math.min(W,H)*.6,
+   life:1,color:"#fff"
+  });
+ }
+
+ if(power>.65&&now-lastColor>3500){
+  lastColor=now;
+  if(Math.random()<.55){
+   colorSound();
+   burst(x,y,power,"#168CFF");
+   colorMode=true;
+  }
+ }
+}
+
+async function startGame(){
+ try{
+  message.textContent="音声エンジン起動中...";
+
+  // iPhoneではタップ直後にAudioContextを起動する
+  await initAudio();
+
+  micStream=await navigator.mediaDevices.getUserMedia({
+   audio:{
+    echoCancellation:false,
+    noiseSuppression:false,
+    autoGainControl:false
+   }
+  });
+
+  const source=audio.createMediaStreamSource(micStream);
+  analyser=audio.createAnalyser();
+  analyser.fftSize=2048;
+  analyser.smoothingTimeConstant=.15;
+  source.connect(analyser);
+  data=new Uint8Array(analyser.fftSize);
+
+  running=true;
+  panel.style.display="none";
+  testBtn.style.display="block";
+  requestAnimationFrame(loop);
+
+ }catch(e){
+  console.error(e);
+  message.textContent="マイク・音声を開始できないよ。Safariのマイク許可を確認してね。";
+  panel.style.display="flex";
+ }
+}
+
+startBtn.addEventListener("click",startGame);
+
+testBtn.addEventListener("click",async()=>{
+ try{
+  await initAudio();
+  testSound();
+ }catch(e){
+  message.textContent="音声を起動できませんでした";
+ }
 });
-audio=new AudioContext();
-await audio.resume();
-initSound();
-const source=audio.createMediaStreamSource(stream);
-analyser=audio.createAnalyser();
-analyser.fftSize=2048;
-analyser.smoothingTimeConstant=.08;
-source.connect(analyser);
-data=new Uint8Array(analyser.fftSize);
-document.getElementById("start").style.display="none";
-active=true;
-tone(500,.2,"sine",.2,500);
-requestAnimationFrame(loop);
-}catch(e){alert("マイクの使用を許可してね！");}
-}
-document.getElementById("startBtn").onclick=start;
 
-function microphone(){
-analyser.getByteTimeDomainData(data);
-let sum=0;
-for(let i=0;i<data.length;i++){
-let v=(data[i]-128)/128;
-sum+=v*v;
-}
-let rms=Math.sqrt(sum/data.length);
-if(rms<noiseFloor*2)noiseFloor=noiseFloor*.995+rms*.005;
-let target=clamp((rms-Math.max(.0025,noiseFloor*1.25))*22,0,1);
-power+=(target-power)*(target>power?.85:.10);
-volume=power;
+function getVolume(){
+ analyser.getByteTimeDomainData(data);
+ let sum=0;
+ for(let i=0;i<data.length;i++){
+  const v=(data[i]-128)/128;
+  sum+=v*v;
+ }
+ return Math.sqrt(sum/data.length);
 }
 
-function ring(x,y,p,color=false){
-rings.push({x,y,r:3,speed:5+p*24,life:1,width:1+p*5,color});
-}
-
-function explosion(p){
-for(let i=0;i<30+p*150;i++){
-let a=rand(0,Math.PI*2),s=rand(2,10)+p*15;
-particles.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.5,1),size:rand(1,4)+p*3});
-}
-shake=Math.max(shake,p*20);
-flash=Math.max(flash,p*.6);
-ring(cx,cy,p);
-soundExplosion(p);
-}
-
-function colorExplosion(p){
-for(let i=0;i<100+p*170;i++){
-let a=rand(0,Math.PI*2),s=rand(3,12)+p*20;
-colorParticles.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.55,1),size:rand(2,5)+p*3});
-}
-ring(cx,cy,p,true);
-shake=Math.max(shake,25);
-flash=Math.max(flash,.8);
-soundColor();
-}
-
-function lightning(p){
-let x=rand(0,W),endX=rand(0,W),points=[{x,y:0}];
-for(let i=1;i<12;i++){
-let t=i/12;
-points.push({x:x+(endX-x)*t+rand(-45,45),y:H*t});
-}
-points.push({x:endX,y:H});
-lightnings.push({points,life:.25});
-soundLightning();
-}
-
-let lastRingSound=0;
 function loop(){
-if(!active)return;
-requestAnimationFrame(loop);
-microphone();
-time+=.016;
-ctx.fillStyle="#000";
-ctx.fillRect(0,0,W,H);
-ctx.save();
-if(shake>0){ctx.translate(rand(-shake,shake),rand(-shake,shake));shake*=.88;}
+ if(!running)return;
+ requestAnimationFrame(loop);
 
-if(volume>.008){
-ctx.save();ctx.translate(cx,cy);
-for(let i=0;i<6;i++){
-let r=20+i*25+Math.sin(time*10+i)*volume*30;
-ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);
-ctx.strokeStyle=`rgba(255,255,255,${volume*.9})`;
-ctx.lineWidth=1+volume*4;ctx.stroke();
-}
-ctx.restore();
+ const raw=getVolume();
+ noiseFloor=noiseFloor*.995+Math.min(raw,.02)*.005;
+ const threshold=Math.max(.0035,noiseFloor*1.5);
+ const power=Math.max(0,(raw-threshold)*15);
 
-if(volume>.12&&performance.now()-lastBurst>300){
-explosion(volume);lastBurst=performance.now();
-}
-if(volume>.48&&Math.random()<volume*.25)lightning(volume);
+ volume+=(power-volume)*(power>volume?.65:.12);
+ meter.style.width=Math.min(100,volume*100)+"%";
 
-if(volume>.30&&performance.now()-lastColorExplosion>2200&&Math.random()<.025){
-colorExplosion(volume);lastColorExplosion=performance.now();
-}
-if(Math.random()<volume*.5){
-ring(rand(0,W),rand(0,H),volume);
-if(performance.now()-lastRingSound>700){
-soundRing(volume);lastRingSound=performance.now();
-}
-}
+ if(volume>.045){
+  triggerEffect(Math.min(1,volume*1.8));
+ }
+
+ draw();
 }
 
-for(let i=rings.length-1;i>=0;i--){
-let r=rings[i];r.r+=r.speed;r.life-=.012;
-if(r.life<=0){rings.splice(i,1);continue;}
-ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
-ctx.strokeStyle=r.color?`rgba(22,140,255,${Math.min(1,r.life)})`:`rgba(255,255,255,${r.life})`;
-ctx.lineWidth=r.width*r.life;ctx.stroke();
+function draw(){
+ ctx2.save();
+
+ if(shake>0){
+  ctx2.translate(
+   (Math.random()-.5)*shake*devicePixelRatio,
+   (Math.random()-.5)*shake*devicePixelRatio
+  );
+  shake*=.82;
+  if(shake<.3)shake=0;
+ }
+
+ ctx2.fillStyle="#000";
+ ctx2.fillRect(-30,-30,W+60,H+60);
+
+ for(let i=rings.length-1;i>=0;i--){
+  const r=rings[i];
+  r.r+=(r.max-r.r)*.12;
+  r.life-=.018;
+  ctx2.beginPath();
+  ctx2.arc(r.x,r.y,r.r,0,Math.PI*2);
+  ctx2.strokeStyle=r.color;
+  ctx2.globalAlpha=Math.max(0,r.life);
+  ctx2.lineWidth=3*devicePixelRatio;
+  ctx2.stroke();
+  if(r.life<=0)rings.splice(i,1);
+ }
+
+ ctx2.globalAlpha=1;
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  p.x+=p.vx;
+  p.y+=p.vy;
+  p.vx*=.97;
+  p.vy*=.97;
+  p.life-=.018;
+
+  ctx2.globalAlpha=Math.max(0,p.life);
+  ctx2.fillStyle=p.color;
+  ctx2.beginPath();
+  ctx2.arc(p.x,p.y,p.size,0,Math.PI*2);
+  ctx2.fill();
+
+  if(p.life<=0)particles.splice(i,1);
+ }
+
+ ctx2.globalAlpha=1;
+ for(let i=bolts.length-1;i>=0;i--){
+  const b=bolts[i];
+  b.life-=.09;
+  ctx2.beginPath();
+  ctx2.moveTo(b.points[0].x,b.points[0].y);
+  for(const p of b.points.slice(1)){
+   ctx2.lineTo(p.x,p.y);
+  }
+  ctx2.strokeStyle="#fff";
+  ctx2.globalAlpha=Math.max(0,b.life);
+  ctx2.lineWidth=3*devicePixelRatio;
+  ctx2.shadowBlur=18*devicePixelRatio;
+  ctx2.shadowColor="#fff";
+  ctx2.stroke();
+  ctx2.shadowBlur=0;
+  if(b.life<=0)bolts.splice(i,1);
+ }
+
+ ctx2.globalAlpha=1;
+ ctx2.restore();
 }
 
-for(let i=particles.length-1;i>=0;i--){
-let p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.vy*=.985;p.life-=.012;
-if(p.life<=0){particles.splice(i,1);continue;}
-ctx.fillStyle=`rgba(255,255,255,${p.life})`;
-ctx.beginPath();ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);ctx.fill();
-if(Math.random()<.002)soundSparkle();
-}
-
-for(let i=colorParticles.length-1;i>=0;i--){
-let p=colorParticles[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.975;p.vy*=.975;p.life-=.009;
-if(p.life<=0){colorParticles.splice(i,1);continue;}
-ctx.fillStyle=`rgba(22,140,255,${p.life})`;
-ctx.beginPath();ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);ctx.fill();
-}
-
-for(let i=lightnings.length-1;i>=0;i--){
-let l=lightnings[i];l.life-=.035;
-if(l.life<=0){lightnings.splice(i,1);continue;}
-ctx.beginPath();ctx.moveTo(l.points[0].x,l.points[0].y);
-for(let p of l.points)ctx.lineTo(p.x,p.y);
-ctx.strokeStyle=`rgba(255,255,255,${l.life*4})`;
-ctx.lineWidth=3;ctx.stroke();
-ctx.lineWidth=10;ctx.strokeStyle=`rgba(255,255,255,${l.life*.4})`;ctx.stroke();
-}
-
-if(volume>.35){
-let r=(1-volume)*Math.max(W,H)*.5+time*volume*25;
-ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
-ctx.strokeStyle=`rgba(255,255,255,${volume*.4})`;
-ctx.lineWidth=5;ctx.stroke();
-}
-ctx.restore();
-
-flash*=.8;
-if(flash>.01){
-ctx.fillStyle=`rgba(255,255,255,${flash})`;
-ctx.fillRect(0,0,W,H);
-}
-if(particles.length>1200)particles.splice(0,particles.length-1200);
-if(colorParticles.length>1200)colorParticles.splice(0,colorParticles.length-1200);
-if(rings.length>120)rings.splice(0,rings.length-120);
-if(lightnings.length>20)lightnings.splice(0,lightnings.length-20);
-}
 </script>
 </body>
 </html>
