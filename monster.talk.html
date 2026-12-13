@@ -4,292 +4,300 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Monster Friend</title>
+<title>ふわふわモンスター</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
 body{
- background:radial-gradient(ellipse at 50% 40%,#7761a5 0%,#34264f 65%,#171329 100%);
- font-family:sans-serif;color:white;
-}
-#scene{
- height:100dvh;width:100%;
+ background:radial-gradient(ellipse at 50% 38%,#57417e 0%,#292044 55%,#151327 100%);
+ color:white;font-family:-apple-system,BlinkMacSystemFont,sans-serif;
  display:flex;align-items:center;justify-content:center;
- position:relative;overflow:hidden;
 }
-.glow{
- position:absolute;width:85vw;height:85vw;max-width:480px;max-height:480px;
- border-radius:50%;
- background:radial-gradient(circle,#d9b9ff44,transparent 68%);
+#stage{width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#stars{position:absolute;inset:0;pointer-events:none}
+.star{position:absolute;color:#fff5c9;opacity:.65;animation:twinkle 2s infinite alternate}
+@keyframes twinkle{to{opacity:.15;transform:scale(.65)}}
+#monster{width:min(94vw,620px);height:min(76vh,650px);overflow:visible;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.bodyfur{fill:url(#fur);stroke:#d9baff;stroke-width:5;stroke-linejoin:round}
+.eye{fill:#302345}
+.pupil{fill:white}
+#mouth{transform-origin:300px 360px}
+#mouth path{fill:#63304d;stroke:#42213e;stroke-width:4;stroke-linecap:round}
+#mouth .tongue{fill:#ff8eae;stroke:none}
+#monster.speaking #mouth{animation:talk .18s infinite alternate}
+@keyframes talk{from{transform:scaleY(.25)}to{transform:scaleY(1.15)}}
+#monster.speaking .eye{animation:eyeTalk .4s infinite alternate}
+@keyframes eyeTalk{to{transform:scaleY(.88)}}
+#bubble{
+ position:absolute;top:7%;left:50%;transform:translateX(-50%);
+ width:min(88%,440px);min-height:55px;padding:13px 18px;
+ border-radius:22px;background:#ffffffed;color:#433052;
+ font-size:17px;font-weight:700;text-align:center;
+ box-shadow:0 5px 25px #08051b55;z-index:3;
+ display:flex;align-items:center;justify-content:center;
 }
-#character{
- width:min(94vw,500px);
- height:auto;
- position:relative;
- z-index:2;
- overflow:visible;
- animation:float 3.2s ease-in-out infinite;
- filter:drop-shadow(0 25px 22px #100a2b66);
-}
-@keyframes float{
- 0%,100%{transform:translateY(5px) rotate(-1deg)}
- 50%{transform:translateY(-15px) rotate(1deg)}
-}
-.eye{transform-box:fill-box;transform-origin:center}
-#mouthOpen{opacity:0}
-#character.talking #mouthOpen{opacity:1}
-#character.talking #mouthClosed{opacity:0}
-#character.talking #mouthOpen{animation:mouth .18s infinite alternate}
-@keyframes mouth{
- from{transform:scaleY(.5)}
- to{transform:scaleY(1.15)}
-}
-#character.listening{filter:drop-shadow(0 0 25px #f4d8ff)}
-#character.listening .ear{animation:ear .5s infinite alternate}
-@keyframes ear{to{transform:rotate(7deg)}}
-#status{
- position:absolute;bottom:7%;left:0;width:100%;
- text-align:center;color:#f3eaff;
- font-size:14px;letter-spacing:1px;
- text-shadow:0 2px 8px #171329;
- z-index:3;padding:0 15px;
-}
+#status{position:absolute;bottom:9%;left:0;width:100%;text-align:center;
+ color:#eee2ff;font-size:14px;letter-spacing:1px}
 #start{
- position:absolute;inset:0;z-index:5;
- background:#171329bb;
- display:flex;align-items:center;justify-content:center;
- flex-direction:column;gap:12px;
- text-align:center;padding:25px;
+ position:absolute;inset:0;background:#171329d9;z-index:5;
+ display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;
 }
 #start button{
- border:0;border-radius:50px;padding:17px 34px;
- background:linear-gradient(135deg,#ffb8e1,#c6a5ff);
- color:#39264d;font-size:19px;font-weight:bold;
- box-shadow:0 8px 30px #0004;
+ border:0;border-radius:40px;padding:18px 38px;
+ background:linear-gradient(135deg,#ffb4d4,#c7a4ff);
+ color:#38254e;font-size:20px;font-weight:800;
+ box-shadow:0 7px 25px #0005;
 }
-#start p{line-height:1.7;font-size:14px;color:#f2e8ff}
-#start.hidden{display:none}
+#start p{font-size:14px;color:#eee0ff;text-align:center;padding:0 25px}
+.hidden{display:none!important}
 </style>
 </head>
 <body>
-<div id="scene">
- <div class="glow"></div>
-
- <svg id="character" viewBox="0 0 420 470" xmlns="http://www.w3.org/2000/svg">
+<div id="stage">
+ <div id="stars"></div>
+ <div id="bubble">こんにちは！ぼくとお話ししよう！</div>
+ <svg id="monster" viewBox="0 0 600 620" role="img" aria-label="かわいいモンスター">
   <defs>
-   <radialGradient id="fur" cx="35%" cy="22%" r="80%">
-    <stop offset="0%" stop-color="#fff4ff"/>
-    <stop offset="38%" stop-color="#e8caff"/>
-    <stop offset="75%" stop-color="#b58be5"/>
-    <stop offset="100%" stop-color="#805bb9"/>
+   <radialGradient id="fur" cx="40%" cy="25%" r="75%">
+    <stop offset="0%" stop-color="#f0d9ff"/>
+    <stop offset="55%" stop-color="#c69af2"/>
+    <stop offset="100%" stop-color="#8964c6"/>
    </radialGradient>
-   <linearGradient id="horn" x1="0" y1="0" x2="1" y2="1">
-    <stop stop-color="#fff4fa"/>
-    <stop offset="1" stop-color="#d99bdf"/>
-   </linearGradient>
    <radialGradient id="belly">
-    <stop stop-color="#fff5f1"/>
-    <stop offset="1" stop-color="#f5c9e7"/>
+    <stop offset="0%" stop-color="#fff0fa"/>
+    <stop offset="100%" stop-color="#e7cafa"/>
    </radialGradient>
-   <filter id="soft">
-    <feGaussianBlur stdDeviation="5"/>
-   </filter>
+   <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
   </defs>
-
-  <!-- shadow -->
-  <ellipse cx="210" cy="430" rx="115" ry="17" fill="#160d2e" opacity=".35" filter="url(#soft)"/>
-
+  <ellipse cx="300" cy="570" rx="170" ry="23" fill="#090719" opacity=".35" filter="url(#shadow)"/>
   <!-- ears -->
-  <g class="ear">
-   <path d="M91 172 Q28 130 48 62 Q112 77 135 145Z" fill="url(#fur)" stroke="#a77bd0" stroke-width="5"/>
-   <path d="M83 131 Q59 98 61 82 Q93 97 111 143Z" fill="#edb6df"/>
-  </g>
-  <g class="ear">
-   <path d="M329 172 Q392 130 372 62 Q308 77 285 145Z" fill="url(#fur)" stroke="#a77bd0" stroke-width="5"/>
-   <path d="M337 131 Q361 98 359 82 Q327 97 309 143Z" fill="#edb6df"/>
-  </g>
-
+  <path d="M145 190 Q65 95 105 75 Q175 78 200 185Z" fill="#a77ad9" stroke="#d9baff" stroke-width="6"/>
+  <path d="M455 190 Q535 95 495 75 Q425 78 400 185Z" fill="#a77ad9" stroke="#d9baff" stroke-width="6"/>
+  <path d="M125 119 Q151 126 166 173" fill="none" stroke="#f6b8dc" stroke-width="12" stroke-linecap="round"/>
+  <path d="M475 119 Q449 126 434 173" fill="none" stroke="#f6b8dc" stroke-width="12" stroke-linecap="round"/>
   <!-- horns -->
-  <path d="M135 100 Q115 32 155 17 Q168 60 163 105Z" fill="url(#horn)" stroke="#b68bd2" stroke-width="4"/>
-  <path d="M285 100 Q305 32 265 17 Q252 60 257 105Z" fill="url(#horn)" stroke="#b68bd2" stroke-width="4"/>
-
-  <!-- body -->
-  <path d="M78 235 Q72 125 210 111 Q348 125 342 235 L365 360 Q354 423 280 423 L140 423 Q66 423 55 360Z"
-   fill="url(#fur)" stroke="#a47acb" stroke-width="5"/>
-
-  <!-- fluffy tufts -->
-  <g fill="#f5e3ff" opacity=".85">
-   <circle cx="102" cy="202" r="17"/><circle cx="318" cy="202" r="17"/>
-   <circle cx="92" cy="250" r="13"/><circle cx="328" cy="250" r="13"/>
-   <circle cx="119" cy="154" r="12"/><circle cx="301" cy="154" r="12"/>
-  </g>
-
-  <!-- belly -->
-  <ellipse cx="210" cy="337" rx="83" ry="68" fill="url(#belly)" opacity=".95"/>
-
-  <!-- eyes -->
-  <g class="eye">
-   <ellipse cx="151" cy="240" rx="19" ry="28" fill="#38264d"/>
-   <ellipse cx="157" cy="231" rx="7" ry="9" fill="white"/>
-   <circle cx="143" cy="252" r="3.5" fill="#d9b9ff"/>
-  </g>
-  <g class="eye">
-   <ellipse cx="269" cy="240" rx="19" ry="28" fill="#38264d"/>
-   <ellipse cx="275" cy="231" rx="7" ry="9" fill="white"/>
-   <circle cx="261" cy="252" r="3.5" fill="#d9b9ff"/>
-  </g>
-
-  <!-- cheeks -->
-  <ellipse cx="112" cy="284" rx="24" ry="12" fill="#ff9dc9" opacity=".75"/>
-  <ellipse cx="308" cy="284" rx="24" ry="12" fill="#ff9dc9" opacity=".75"/>
-
-  <!-- mouth -->
-  <path id="mouthClosed" d="M190 288 Q210 306 230 288" fill="none" stroke="#75436f" stroke-width="7" stroke-linecap="round"/>
-  <g id="mouthOpen">
-   <ellipse cx="210" cy="292" rx="18" ry="17" fill="#713b69"/>
-   <ellipse cx="210" cy="301" rx="10" ry="5" fill="#ff9dc9"/>
-  </g>
-
-  <!-- tiny arms -->
-  <path d="M79 310 Q28 319 51 355 Q70 371 94 342" fill="url(#fur)" stroke="#a47acb" stroke-width="4"/>
-  <path d="M341 310 Q392 319 369 355 Q350 371 326 342" fill="url(#fur)" stroke="#a47acb" stroke-width="4"/>
-
+  <path d="M205 145 Q177 75 213 55 Q237 95 235 151Z" fill="#ffe2a9" stroke="#d9baff" stroke-width="5"/>
+  <path d="M395 145 Q423 75 387 55 Q363 95 365 151Z" fill="#ffe2a9" stroke="#d9baff" stroke-width="5"/>
+  <!-- arms -->
+  <path d="M150 350 Q65 370 85 450 Q98 490 154 455" fill="none" stroke="#b98ce9" stroke-width="42" stroke-linecap="round"/>
+  <path d="M450 350 Q535 370 515 450 Q502 490 446 455" fill="none" stroke="#b98ce9" stroke-width="42" stroke-linecap="round"/>
   <!-- feet -->
-  <ellipse cx="143" cy="412" rx="43" ry="20" fill="#b58be5"/>
-  <ellipse cx="277" cy="412" rx="43" ry="20" fill="#b58be5"/>
-
-  <!-- sparkle -->
-  <g fill="#fff4ff">
-   <path d="M56 190 L62 207 L79 213 L62 219 L56 237 L50 219 L33 213 L50 207Z"/>
-   <path d="M359 183 L364 196 L377 201 L364 206 L359 219 L354 206 L341 201 L354 196Z"/>
+  <ellipse cx="215" cy="535" rx="63" ry="38" fill="#a77bd9"/>
+  <ellipse cx="385" cy="535" rx="63" ry="38" fill="#a77bd9"/>
+  <!-- body -->
+  <path class="bodyfur" d="M300 125
+   C245 95 190 130 163 190
+   C115 205 100 265 125 310
+   C90 365 125 425 166 443
+   C165 510 230 545 300 525
+   C370 545 435 510 434 443
+   C475 425 510 365 475 310
+   C500 265 485 205 437 190
+   C410 130 355 95 300 125Z"/>
+  <!-- belly -->
+  <ellipse cx="300" cy="420" rx="112" ry="85" fill="url(#belly)" opacity=".95"/>
+  <path d="M265 410 Q300 390 335 410" fill="none" stroke="#d4b0eb" stroke-width="5" stroke-linecap="round"/>
+  <!-- eyes -->
+  <ellipse class="eye" cx="235" cy="285" rx="29" ry="39"/>
+  <ellipse class="eye" cx="365" cy="285" rx="29" ry="39"/>
+  <ellipse class="pupil" cx="244" cy="273" rx="10" ry="13"/>
+  <ellipse class="pupil" cx="374" cy="273" rx="10" ry="13"/>
+  <!-- cheeks -->
+  <ellipse cx="184" cy="345" rx="28" ry="15" fill="#ff9ec7" opacity=".75"/>
+  <ellipse cx="416" cy="345" rx="28" ry="15" fill="#ff9ec7" opacity=".75"/>
+  <!-- mouth -->
+  <g id="mouth">
+   <path d="M270 350 Q300 370 330 350 Q326 395 300 395 Q274 395 270 350Z"/>
+   <path class="tongue" d="M282 382 Q300 366 318 382 Q300 400 282 382Z"/>
   </g>
+  <!-- freckles -->
+  <circle cx="169" cy="330" r="4" fill="#fff0fa"/>
+  <circle cx="431" cy="330" r="4" fill="#fff0fa"/>
+  <circle cx="180" cy="360" r="3" fill="#fff0fa"/>
+  <circle cx="420" cy="360" r="3" fill="#fff0fa"/>
  </svg>
-
- <div id="status">ぼくとお話ししよう！</div>
-
+ <div id="status">お話しを待っているよ</div>
  <div id="start">
-  <div style="font-size:42px">👾</div>
-  <p>モンスターに話しかけてみよう！<br>最初にタップしてマイクを使えるようにしてね。</p>
-  <button id="startButton">お話しスタート！</button>
+  <div style="font-size:54px">👾</div>
+  <button id="startBtn">お話しスタート！</button>
+  <p>ボタンを押して、モンスターに話しかけてね</p>
  </div>
 </div>
-
 <script>
-const character=document.getElementById("character");
-const statusText=document.getElementById("status");
-const startScreen=document.getElementById("start");
-const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+const monster=document.getElementById('monster');
+const bubble=document.getElementById('bubble');
+const statusText=document.getElementById('status');
+const startScreen=document.getElementById('start');
+const startBtn=document.getElementById('startBtn');
 
-let active=false;
-let speaking=false;
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let recognition=null;
-let restartTimer=null;
+let listening=false;
+let speaking=false;
+let restarting=false;
+let started=false;
 
-function say(text){
- if(!active)return;
+function show(text){bubble.textContent=text;}
+function setStatus(text){statusText.textContent=text;}
+
+function mouthOn(){
  speaking=true;
- character.classList.remove("listening");
- character.classList.add("talking");
- statusText.textContent=text;
- speechSynthesis.cancel();
-
- const u=new SpeechSynthesisUtterance(text);
- u.lang="ja-JP";
- u.rate=.95;
- u.pitch=1.2;
- const voices=speechSynthesis.getVoices();
- const ja=voices.find(v=>v.lang.toLowerCase().startsWith("ja"));
- if(ja)u.voice=ja;
-
- u.onend=()=>{
-  speaking=false;
-  character.classList.remove("talking");
-  if(active)startListening();
- };
- u.onerror=()=>{
-  speaking=false;
-  character.classList.remove("talking");
-  statusText.textContent="もう一度お話ししてね！";
-  if(active)startListening();
- };
- speechSynthesis.speak(u);
+ monster.classList.add('speaking');
+}
+function mouthOff(){
+ speaking=false;
+ monster.classList.remove('speaking');
 }
 
-function reply(text){
- const t=text.toLowerCase();
- if(/こんにちは|おはよう|こんばんは|やっほ/.test(t))return "こんにちはー！会えてうれしいよ！";
- if(/名前|なまえ/.test(t))return "ぼくの名前は、ふわふわモンスターだよ！";
- if(/好き|すき/.test(t))return "ぼくは楽しいことが大好き！きみは何が好き？";
- if(/ありがとう|ありがと/.test(t))return "どういたしまして！えへへ！";
- if(/かわいい|可愛い/.test(t))return "ほんと？うれしいなー！";
- if(/遊ぼ|あそぼ|ゲーム/.test(t))return "やったー！一緒に遊ぼう！";
- if(/眠い|ねむい|寝る/.test(t))return "ゆっくり休んでね！";
- if(/ばいばい|またね/.test(t))return "また遊ぼうね！ばいばーい！";
- if(/元気/.test(t))return "ぼくは元気いっぱいだよ！";
- const answers=[
-  "そうなんだー！もっと聞かせて！",
-  "えー！それはすごいね！",
-  "うんうん！ぼくもそう思うよ！",
-  "なるほどー！それでそれで？",
-  "わあ！きみとお話しするの楽しい！"
- ];
- return answers[Math.floor(Math.random()*answers.length)];
-}
-
-function startListening(){
- if(!active||speaking)return;
- if(!SpeechRecognition){
-  statusText.textContent="このブラウザでは音声認識が使えないみたい。";
-  active=false;return;
- }
- try{
-  recognition=new SpeechRecognition();
-  recognition.lang="ja-JP";
-  recognition.continuous=false;
-  recognition.interimResults=false;
-  let heard="";
-  recognition.onstart=()=>{
-   character.classList.add("listening");
-   statusText.textContent="聞いてるよ！お話ししてね！";
-  };
-  recognition.onresult=e=>{
-   heard=e.results[0][0].transcript.trim();
-  };
-  recognition.onerror=e=>{
-   character.classList.remove("listening");
-   if(e.error==="not-allowed"||e.error==="service-not-allowed"){
-    active=false;
-    statusText.textContent="マイクの使用を許可してね。";
-   }
-  };
-  recognition.onend=()=>{
-   character.classList.remove("listening");
-   if(!active||speaking)return;
-   if(heard){
-    statusText.textContent="「"+heard+"」";
-    setTimeout(()=>say(reply(heard)),400);
-   }else{
-    statusText.textContent="もう一度お話ししてね！";
-    clearTimeout(restartTimer);
-    restartTimer=setTimeout(startListening,900);
-   }
-  };
-  recognition.start();
- }catch(e){
-  statusText.textContent="マイクを開始できなかったよ。";
- }
-}
-
-document.getElementById("startButton").addEventListener("click",()=>{
- if(!SpeechRecognition){
-  statusText.textContent="このSafariでは音声認識が使えないみたい。";
-  startScreen.classList.add("hidden");
+function speak(text){
+ if(!('speechSynthesis' in window)){
+  show(text);
+  setStatus('このブラウザでは音声再生が使えないみたい');
   return;
  }
- active=true;
- startScreen.classList.add("hidden");
- statusText.textContent="わーい！お話ししよう！";
- startListening();
+ if(recognition && listening){
+  try{recognition.stop()}catch(e){}
+  listening=false;
+ }
+ mouthOff();
+ window.speechSynthesis.cancel();
+
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang='ja-JP';
+ utterance.rate=0.92;
+ utterance.pitch=1.25;
+ utterance.volume=1;
+
+ utterance.onstart=()=>{
+  mouthOn();
+  setStatus('おしゃべりしているよ！');
+ };
+ utterance.onend=()=>{
+  mouthOff();
+  setStatus('きみのお話しを聞くよ');
+  restartListening();
+ };
+ utterance.onerror=()=>{
+  mouthOff();
+  setStatus('声が出なかったよ。もう一度話しかけてね');
+  restartListening();
+ };
+
+ // iPhone Safariで音声再生が止まったままにならないようにする
+ window.speechSynthesis.speak(utterance);
+}
+
+function makeReply(text){
+ const t=text.toLowerCase();
+ if(/こんにちは|こんにちわ|おはよう|こんばんは/.test(t))return 'こんにちは！会えてうれしいな！';
+ if(/名前|なまえ/.test(t))return 'ぼくはふわふわモンスターだよ！';
+ if(/好き|すき/.test(t))return 'ぼくもきみのことが大好きだよ！';
+ if(/かわいい|可愛い/.test(t))return 'えへへ！ありがとう！うれしいな！';
+ if(/ありがとう|ありがと/.test(t))return 'どういたしまして！またお話ししようね！';
+ if(/遊ぼ|あそぼ|遊び/.test(t))return 'やったー！いっしょに遊ぼう！';
+ if(/おやすみ|ねむい|眠い/.test(t))return 'おやすみ！いい夢を見てね！';
+ if(/ばいばい|バイバイ|またね/.test(t))return 'またね！いつでも遊びにきてね！';
+ if(/お腹|おなか/.test(t))return 'お腹がすいたの？ぼくはクッキーが大好き！';
+ if(/何歳|なんさい/.test(t))return 'ぼくはまだ小さなモンスターなんだ！';
+ if(/元気/.test(t))return '元気いっぱいだよ！きみは元気？';
+ const replies=[
+  'そうなんだ！もっと教えて！',
+  'へえー！それはおもしろいね！',
+  'うんうん！ぼくもそう思うよ！',
+  'すごいね！もう少し聞かせて！',
+  'わあ！ぼくも一緒にやってみたいな！',
+  'それいいね！ぼく、わくわくしてきた！'
+ ];
+ return replies[Math.floor(Math.random()*replies.length)];
+}
+
+function restartListening(){
+ if(!started||!recognition||restarting)return;
+ restarting=true;
+ setTimeout(()=>{
+  restarting=false;
+  if(!started||speaking)return;
+  try{
+   recognition.start();
+   listening=true;
+   setStatus('きみのお話しを聞いているよ');
+  }catch(e){}
+ },650);
+}
+
+function setupRecognition(){
+ if(!Recognition){
+  setStatus('音声の聞き取りはこのブラウザに対応していないみたい');
+  return;
+ }
+ recognition=new Recognition();
+ recognition.lang='ja-JP';
+ recognition.continuous=false;
+ recognition.interimResults=false;
+ recognition.maxAlternatives=1;
+
+ recognition.onstart=()=>{
+  listening=true;
+  if(!speaking)setStatus('きみのお話しを聞いているよ');
+ };
+ recognition.onresult=(event)=>{
+  const result=event.results[event.results.length-1];
+  if(!result.isFinal)return;
+  const heard=result[0].transcript.trim();
+  if(!heard)return;
+  show('「'+heard+'」');
+  const reply=makeReply(heard);
+  setTimeout(()=>{
+   show(reply);
+   speak(reply);
+  },250);
+ };
+ recognition.onerror=(event)=>{
+  listening=false;
+  if(event.error==='not-allowed'||event.error==='service-not-allowed'){
+   setStatus('マイクの使用を許可してね');
+  }
+ };
+ recognition.onend=()=>{
+  listening=false;
+  if(started&&!speaking)restartListening();
+ };
+}
+
+startBtn.addEventListener('click',()=>{
+ if(started)return;
+ started=true;
+ startScreen.classList.add('hidden');
+ setupRecognition();
+ if(recognition){
+  try{
+   recognition.start();
+   listening=true;
+   setStatus('きみのお話しを聞いているよ');
+  }catch(e){
+   setStatus('もう一度ページを開いてスタートしてね');
+  }
+ }
+});
+
+const stars=document.getElementById('stars');
+for(let i=0;i<28;i++){
+ const s=document.createElement('span');
+ s.className='star';
+ s.textContent='✦';
+ s.style.left=Math.random()*100+'%';
+ s.style.top=Math.random()*100+'%';
+ s.style.fontSize=(8+Math.random()*15)+'px';
+ s.style.animationDelay=(Math.random()*2)+'s';
+ stars.appendChild(s);
+}
+
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  mouthOff();
+  if(window.speechSynthesis)window.speechSynthesis.cancel();
+ }
 });
 </script>
 </body>
