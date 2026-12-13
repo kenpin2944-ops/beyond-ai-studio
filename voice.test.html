@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音声テスト</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  background:#17152b;
+  color:white;
+  font-family:sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  padding:24px;
+}
+main{width:100%;max-width:420px}
+h1{font-size:25px}
+button{
+  width:100%;
+  padding:22px;
+  margin:12px 0;
+  border:0;
+  border-radius:18px;
+  background:#a78bfa;
+  color:#17152b;
+  font-size:22px;
+  font-weight:bold;
+}
+#status{
+  margin-top:20px;
+  padding:18px;
+  border-radius:15px;
+  background:#292642;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
+.small{font-size:13px;color:#c8c3df}
+</style>
+</head>
+<body>
+<main>
+  <h1>🔊 音声チェック</h1>
+  <p>ボタンを押して声が聞こえるか確認してね！</p>
+
+  <button onclick="testVoice()">声を出してみる！</button>
+  <button onclick="stopVoice()" style="background:#514b70;color:white">
+    音声を止める
+  </button>
+
+  <div id="status">準備中...</div>
+  <p class="small">このページは音声出力だけを確認するテストです。</p>
+</main>
+
+<script>
+const statusBox = document.getElementById("status");
+
+function show(message){
+  statusBox.innerHTML = message;
+}
+
+function checkSupport(){
+  if(!("speechSynthesis" in window)){
+    show("❌ このブラウザでは音声読み上げ機能が見つかりません。");
+    return;
+  }
+
+  const voices = speechSynthesis.getVoices();
+  const japanese = voices.filter(v => v.lang.toLowerCase().startsWith("ja"));
+
+  show(
+    "✅ 音声読み上げ機能あり<br>" +
+    "登録されている音声：" + voices.length + "個<br>" +
+    "日本語音声：" + japanese.length + "個<br>" +
+    (japanese.length
+      ? "日本語音声：" + japanese.map(v => v.name).join(" / ")
+      : "⚠️ 日本語音声がまだ見つかりません")
+  );
+}
+
+function testVoice(){
+  if(!("speechSynthesis" in window)){
+    show("❌ 音声読み上げに対応していません。");
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const voices = speechSynthesis.getVoices();
+  const japanese = voices.find(v => v.lang.toLowerCase() === "ja-jp")
+    || voices.find(v => v.lang.toLowerCase().startsWith("ja"));
+
+  const utterance = new SpeechSynthesisUtterance(
+    "こんにちは！ぼくの声が聞こえるかな？"
+  );
+
+  utterance.lang = "ja-JP";
+  utterance.rate = 0.9;
+  utterance.pitch = 1.2;
+
+  if(japanese) utterance.voice = japanese;
+
+  utterance.onstart = () => {
+    show("🔊 再生中！声が聞こえるかな？");
+  };
+
+  utterance.onend = () => {
+    show("✅ 再生が終了しました。声は聞こえた？");
+  };
+
+  utterance.onerror = (event) => {
+    show("❌ 音声エラー：" + event.error);
+  };
+
+  show("音声を再生しています...");
+  speechSynthesis.speak(utterance);
+}
+
+function stopVoice(){
+  if("speechSynthesis" in window){
+    speechSynthesis.cancel();
+    show("音声を停止しました。");
+  }
+}
+
+if("speechSynthesis" in window){
+  speechSynthesis.onvoiceschanged = checkSupport;
+}
+checkSupport();
+</script>
+</body>
+</html>
