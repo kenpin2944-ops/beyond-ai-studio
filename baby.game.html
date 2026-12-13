@@ -1,0 +1,254 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>HINATA VOICE</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;touch-action:none}
+canvas{display:block;width:100%;height:100%;background:#000}
+#start{
+position:fixed;inset:0;background:#000;color:white;
+display:flex;align-items:center;justify-content:center;
+flex-direction:column;gap:25px;font-family:sans-serif;
+}
+h1{font-size:36px;letter-spacing:8px}
+p{font-size:13px;letter-spacing:3px;color:#aaa}
+button{
+background:white;color:black;border:0;border-radius:40px;
+padding:18px 55px;font-size:18px;font-weight:bold;
+}
+#level{
+position:fixed;top:20px;width:100%;text-align:center;
+color:#555;font:11px sans-serif;letter-spacing:4px;
+pointer-events:none;
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="level">HINATA VOICE</div>
+<div id="start">
+<h1>HINATA</h1>
+<p>YOUR VOICE IS POWER</p>
+<button id="startBtn">START</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+let W,H,cx,cy;
+let audio,analyser,data;
+let volume=0,power=0;
+let particles=[],rings=[],lightnings=[];
+let time=0,shake=0,flash=0;
+let active=false;
+
+function resize(){
+W=canvas.width=innerWidth;
+H=canvas.height=innerHeight;
+cx=W/2;cy=H/2;
+}
+resize();
+window.addEventListener("resize",resize);
+
+const rand=(a,b)=>Math.random()*(b-a)+a;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+async function start(){
+try{
+const stream=await navigator.mediaDevices.getUserMedia({
+audio:{
+echoCancellation:false,
+noiseSuppression:false,
+autoGainControl:false
+}
+});
+audio=new AudioContext();
+await audio.resume();
+const source=audio.createMediaStreamSource(stream);
+analyser=audio.createAnalyser();
+analyser.fftSize=2048;
+analyser.smoothingTimeConstant=.1;
+source.connect(analyser);
+data=new Uint8Array(analyser.fftSize);
+document.getElementById("start").style.display="none";
+active=true;
+requestAnimationFrame(loop);
+}catch(e){
+alert("マイクの使用を許可してね！");
+}
+}
+document.getElementById("startBtn").onclick=start;
+
+function microphone(){
+analyser.getByteTimeDomainData(data);
+let sum=0;
+for(let i=0;i<data.length;i++){
+let v=(data[i]-128)/128;
+sum+=v*v;
+}
+let rms=Math.sqrt(sum/data.length);
+let target=clamp((rms-.006)*13,0,1);
+power+=(target-power)*(target>power?.75:.12);
+volume=power;
+}
+
+function ring(x,y,p){
+rings.push({
+x,y,r:3,
+speed:5+p*22,
+life:1,
+width:1+p*5
+});
+}
+
+function explosion(p){
+let amount=25+p*130;
+for(let i=0;i<amount;i++){
+let a=rand(0,Math.PI*2);
+let speed=rand(2,9)+p*13;
+particles.push({
+x:cx,y:cy,
+vx:Math.cos(a)*speed,
+vy:Math.sin(a)*speed,
+life:rand(.5,1),
+size:rand(1,4)+p*3
+});
+}
+shake=Math.max(shake,p*17);
+flash=Math.max(flash,p*.5);
+ring(cx,cy,p);
+}
+
+function lightning(p){
+let x=rand(0,W);
+let y=0;
+let endX=rand(0,W);
+let endY=H;
+let points=[{x,y}];
+for(let i=1;i<12;i++){
+let t=i/12;
+points.push({
+x:x+(endX-x)*t+rand(-45,45),
+y:y+(endY-y)*t
+});
+}
+points.push({x:endX,y:endY});
+lightnings.push({points,life:.25});
+}
+
+let lastBurst=0;
+function loop(){
+if(!active)return;
+requestAnimationFrame(loop);
+
+microphone();
+time+=.016;
+ctx.fillStyle="#000";
+ctx.fillRect(0,0,W,H);
+
+ctx.save();
+if(shake>0){
+ctx.translate(rand(-shake,shake),rand(-shake,shake));
+shake*=.88;
+}
+
+// 声の中心波紋
+if(volume>.015){
+ctx.save();
+ctx.translate(cx,cy);
+for(let i=0;i<5;i++){
+let r=25+i*24+Math.sin(time*8+i)*volume*25;
+ctx.beginPath();
+ctx.arc(0,0,r,0,Math.PI*2);
+ctx.strokeStyle=`rgba(255,255,255,${volume*.8})`;
+ctx.lineWidth=1+volume*3;
+ctx.stroke();
+}
+ctx.restore();
+
+// 声の連続爆発
+if(volume>.16&&performance.now()-lastBurst>350){
+explosion(volume);
+lastBurst=performance.now();
+}
+
+// 大声で雷
+if(volume>.55&&Math.random()<volume*.22){
+lightning(volume);
+}
+
+// 音に合わせて追加波紋
+if(Math.random()<volume*.45){
+ring(rand(0,W),rand(0,H),volume);
+}
+}
+
+// リング描画
+for(let i=rings.length-1;i>=0;i--){
+let r=rings[i];
+r.r+=r.speed;
+r.life-=.012;
+if(r.life<=0){rings.splice(i,1);continue;}
+ctx.beginPath();
+ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
+ctx.strokeStyle=`rgba(255,255,255,${r.life})`;
+ctx.lineWidth=r.width*r.life;
+ctx.stroke();
+}
+
+// 粒子描画
+for(let i=particles.length-1;i>=0;i--){
+let p=particles[i];
+p.x+=p.vx;
+p.y+=p.vy;
+p.vx*=.985;
+p.vy*=.985;
+p.life-=.012;
+if(p.life<=0){particles.splice(i,1);continue;}
+ctx.fillStyle=`rgba(255,255,255,${p.life})`;
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);
+ctx.fill();
+}
+
+// 雷描画
+for(let i=lightnings.length-1;i>=0;i--){
+let l=lightnings[i];
+l.life-=.035;
+if(l.life<=0){lightnings.splice(i,1);continue;}
+ctx.beginPath();
+ctx.moveTo(l.points[0].x,l.points[0].y);
+for(let p of l.points)ctx.lineTo(p.x,p.y);
+ctx.strokeStyle=`rgba(255,255,255,${l.life*4})`;
+ctx.lineWidth=3;
+ctx.stroke();
+}
+
+// 大音量の衝撃波
+if(volume>.4){
+let r=(1-volume)*Math.max(W,H)*.5+time*volume*25;
+ctx.beginPath();
+ctx.arc(cx,cy,r,0,Math.PI*2);
+ctx.strokeStyle=`rgba(255,255,255,${volume*.35})`;
+ctx.lineWidth=5;
+ctx.stroke();
+}
+
+ctx.restore();
+
+flash*=.8;
+if(flash>.01){
+ctx.fillStyle=`rgba(255,255,255,${flash})`;
+ctx.fillRect(0,0,W,H);
+}
+
+if(particles.length>1200)particles.splice(0,particles.length-1200);
+if(rings.length>100)rings.splice(0,rings.length-100);
+}
+</script>
+</body>
+</html>
