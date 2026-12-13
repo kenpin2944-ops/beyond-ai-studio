@@ -12,8 +12,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d18;fon
 #ui{position:fixed;inset:0;pointer-events:none}
 .top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px}
 .panel{background:#101827cc;border:1px solid #ffffff35;border-radius:12px;padding:8px 12px;font-weight:bold;text-shadow:0 2px 3px #000}
-#score{font-size:17px}
-#stage{font-size:11px;color:#ffe56b;margin-top:4px}
+#score{font-size:17px}#stage{font-size:11px;color:#ffe56b;margin-top:4px}
 #buttons{position:absolute;top:76px;right:12px;display:flex;gap:6px;pointer-events:auto}
 button{border:1px solid #ffffff55;background:#111b2bdd;color:white;border-radius:12px;padding:9px 10px;font-weight:bold;font-size:11px}
 #bottom{position:absolute;bottom:16px;left:0;right:0;text-align:center;font-size:12px;text-shadow:0 2px 5px #000}
@@ -38,11 +37,11 @@ h1{font-size:32px;letter-spacing:2px;margin:0 0 8px;color:#ffe45c}
   <button id="music">♫ MUSIC ON</button>
   <button id="pause">Ⅱ PAUSE</button>
  </div>
- <div id="bottom">画面タップでジャンプ！ 声でもジャンプできるよ！</div>
+ <div id="bottom">タップ・声でジャンプ！障害物の上は足場になるよ！</div>
  <div id="overlay">
   <div id="box">
    <h1>BEYOND RIDER</h1>
-   <div id="message">コースを走り抜けろ！<br>坂道・階段・障害物が待ち受ける！<br><br>タップ、または声でジャンプ！</div>
+   <div id="message">障害物を乗り越えろ！<br>今度は障害物の上にも乗れるぞ！<br><br>タップ、または声でジャンプ！</div>
    <button id="start">START!!</button>
    <div class="small">マイク操作はMICボタンから許可してね</div>
   </div>
@@ -52,37 +51,28 @@ h1{font-size:32px;letter-spacing:2px;margin:0 0 8px;color:#ffe45c}
 <script>
 (()=>{
 'use strict';
-const canvas=document.getElementById('game');
-const ctx=canvas.getContext('2d');
-const scoreEl=document.getElementById('score');
-const bestEl=document.getElementById('best');
-const stageEl=document.getElementById('stage');
-const overlay=document.getElementById('overlay');
-const messageEl=document.getElementById('message');
-const startBtn=document.getElementById('start');
-const micBtn=document.getElementById('mic');
-const musicBtn=document.getElementById('music');
-const pauseBtn=document.getElementById('pause');
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
+const stageEl=document.getElementById('stage'),overlay=document.getElementById('overlay');
+const messageEl=document.getElementById('message'),startBtn=document.getElementById('start');
+const micBtn=document.getElementById('mic'),musicBtn=document.getElementById('music'),pauseBtn=document.getElementById('pause');
 
 let W=390,H=700,dpr=1,groundY=0;
 let state='ready',distance=0,best=Number(localStorage.getItem('beyondRiderBest')||0);
 let speed=270,worldTime=0,spawnTimer=1,stage=0,bannerTimer=0;
-let obstacles=[],coins=[],particles=[];
-let lastTime=0,musicOn=true,musicTimer=0,musicStep=0;
-let audioCtx=null,micStream=null,micContext=null,analyser=null,micData=null;
-let micOn=false,voiceCooldown=0;
+let obstacles=[],coins=[],particles=[],lastTime=0;
+let musicOn=true,musicTimer=0,musicStep=0,audioCtx=null;
+let micStream=null,micContext=null,analyser=null,micData=null,micOn=false,voiceCooldown=0;
 
-const rider={x:85,y:0,vy:0,onGround:true,rotation:0};
+const rider={x:85,y:0,vy:0,onGround:true,rotation:0,support:null};
 const stageNames=['STAGE 1 : GREEN FIELD','STAGE 2 : SUNSET CITY','STAGE 3 : NEON CITY','STAGE 4 : SPACE WORLD'];
 
 function resize(){
- dpr=Math.min(devicePixelRatio||1,2);
- W=innerWidth;H=innerHeight;
+ dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
  canvas.width=W*dpr;canvas.height=H*dpr;
  canvas.style.width=W+'px';canvas.style.height=H+'px';
- ctx.setTransform(dpr,0,0,dpr,0,0);
- groundY=H*.79;
- if(state!=='run')rider.y=groundY-14;
+ ctx.setTransform(dpr,0,0,dpr,0,0);groundY=H*.79;
+ if(state!=='run')rider.y=groundY;
 }
 addEventListener('resize',resize);resize();
 
@@ -120,44 +110,31 @@ function updateMusic(dt){
 }
 function jump(){
  if(state!=='run'||!rider.onGround)return;
- rider.vy=-590;rider.onGround=false;sfx('jump');
+ rider.vy=-590;rider.onGround=false;rider.support=null;sfx('jump');
  for(let i=0;i<5;i++)particles.push({x:rider.x,y:rider.y,vx:-Math.random()*80,vy:-Math.random()*80,life:.4});
 }
-
 function resetGame(){
  distance=0;speed=270;worldTime=0;spawnTimer=1.1;
  obstacles=[];coins=[];particles=[];stage=0;bannerTimer=0;
- rider.y=groundY-14;rider.vy=0;rider.onGround=true;rider.rotation=0;
+ rider.y=groundY;rider.vy=0;rider.onGround=true;rider.rotation=0;rider.support=null;
  musicStep=0;musicTimer=0;state='run';
  overlay.classList.add('hidden');pauseBtn.textContent='Ⅱ PAUSE';
- scoreEl.textContent='0 m';stageEl.textContent=stageNames[0];
- ensureAudio();
+ scoreEl.textContent='0 m';stageEl.textContent=stageNames[0];ensureAudio();
 }
 
-// コースの種類をランダムに選び、組み合わせて配置
 function addObstacle(){
  const choices=['block','small','big','stairs','stairs2','ramp','downhill','gap','double','triple','spikes','bar','tallbar','rampgap'];
  const weights=[1,1,1,1,1,1,1,1,1,1,1,1,1,.6];
  let pick=Math.random()*weights.reduce((a,b)=>a+b,0),type=choices[0];
  for(let i=0;i<choices.length;i++){pick-=weights[i];if(pick<=0){type=choices[i];break}}
- const x=W+35;
- const o={type,x,w:60,h:40,triggered:false};
- if(type==='block'){o.w=32;o.h=40}
- if(type==='small'){o.w=27;o.h=23}
- if(type==='big'){o.w=43;o.h=64}
- if(type==='stairs'){o.w=95;o.h=54}
- if(type==='stairs2'){o.w=125;o.h=76}
- if(type==='ramp'){o.w=115;o.h=72}
- if(type==='downhill'){o.w=115;o.h=72}
- if(type==='gap'){o.w=65}
- if(type==='double'){o.w=78;o.h=42}
- if(type==='triple'){o.w=115;o.h=35}
- if(type==='spikes'){o.w=62;o.h=30}
- if(type==='bar'){o.w=55;o.h=17}
- if(type==='tallbar'){o.w=65;o.h=17}
- if(type==='rampgap'){o.w=150;o.h=70}
- obstacles.push(o);
- if(Math.random()<.62)coins.push({x:x+o.w+55,y:groundY-90-Math.random()*45,r:9,got:false});
+ const sizes={
+ block:[32,40],small:[27,23],big:[43,64],stairs:[95,54],stairs2:[125,76],
+ ramp:[115,72],downhill:[115,72],gap:[65,0],double:[78,42],triple:[115,35],
+ spikes:[62,30],bar:[55,17],tallbar:[65,17],rampgap:[150,70]
+ };
+ const [w,h]=sizes[type];
+ obstacles.push({type,x:W+35,w,h,triggered:false});
+ if(Math.random()<.62)coins.push({x:W+35+w+55,y:groundY-90-Math.random()*45,r:9,got:false});
 }
 
 function gameOver(){
@@ -173,18 +150,55 @@ function setStage(){
  stageEl.textContent=stageNames[stage];
 }
 
+// 階段の各段の上面を返す
+function stairTop(o,worldX){
+ const n=o.type==='stairs'?4:5,sw=o.w/n;
+ const i=Math.floor((worldX-o.x)/sw);
+ if(i<0||i>=n)return null;
+ return groundY-(i+1)*o.h/n;
+}
+
+// 足場になる障害物の着地判定
+function platformLanding(previousY,nextY){
+ const left=rider.x-10,right=rider.x+10;
+ let landing=null;
+
+ for(const o of obstacles){
+  if(!['block','small','big','double','triple','stairs','stairs2'].includes(o.type))continue;
+
+  const overlap=right>o.x+2&&left<o.x+o.w-2;
+  if(!overlap)continue;
+
+  let top;
+  if(o.type==='stairs'||o.type==='stairs2'){
+   top=stairTop(o,Math.max(left,o.x+1));
+   const top2=stairTop(o,Math.min(right,o.x+o.w-1));
+   if(top2!==null)top=Math.min(top,top2);
+  }else{
+   top=groundY-o.h;
+  }
+
+  // 上から降りてきたときだけ着地できる
+  if(rider.vy>=0&&previousY<=top+5&&nextY>=top-1){
+   if(landing===null||top<landing.y)landing={y:top,object:o};
+  }
+ }
+ return landing;
+}
+
 function update(dt){
  if(state!=='run')return;
  worldTime+=dt;distance+=speed*dt/10;
  speed=Math.min(480,270+distance*.09);
- rider.vy+=1550*dt;rider.y+=rider.vy*dt;
- if(rider.y>=groundY-14){rider.y=groundY-14;rider.vy=0;rider.onGround=true}
- rider.rotation=rider.onGround?Math.sin(worldTime*12)*.035:rider.vy*.0007;
+
+ const previousY=rider.y;
+ rider.vy+=1550*dt;
+ let nextY=rider.y+rider.vy*dt;
+ rider.onGround=false;rider.support=null;
 
  spawnTimer-=dt;
  if(spawnTimer<=0){
-  addObstacle();
-  spawnTimer=Math.max(1.05,1.75-distance/2200)+Math.random()*.55;
+  addObstacle();spawnTimer=Math.max(1.05,1.75-distance/2200)+Math.random()*.55;
  }
  for(const o of obstacles)o.x-=speed*dt;
  obstacles=obstacles.filter(o=>o.x+o.w>-30);
@@ -192,42 +206,62 @@ function update(dt){
  // 坂道で自動ジャンプ
  for(const o of obstacles){
   if((o.type==='ramp'||o.type==='rampgap')&&!o.triggered&&rider.onGround&&o.x<rider.x+18&&o.x+o.w>rider.x-15){
-   o.triggered=true;rider.vy=-650;rider.onGround=false;sfx('ramp');
+   o.triggered=true;rider.vy=-650;nextY=rider.y-10;sfx('ramp');
   }
  }
 
- // 穴は地面にいるまま通過すると落下
+ // 上から足場に着地
+ const landing=platformLanding(previousY,nextY);
+ if(landing){
+  nextY=landing.y;
+  rider.vy=0;rider.onGround=true;rider.support=landing.object;
+ }
+
+ // 地面に着地
+ if(!rider.onGround&&nextY>=groundY){
+  nextY=groundY;rider.vy=0;rider.onGround=true;rider.support=null;
+ }
+
+ // 穴・坂の先の溝
  for(const o of obstacles){
-  if(o.type==='gap'||o.type==='rampgap'){
-   const gapX=o.type==='rampgap'?o.x+o.w-38:o.x;
-   const gapW=o.type==='rampgap'?38:o.w;
-   if(rider.x+12>gapX&&rider.x-12<gapX+gapW&&rider.onGround){gameOver();return}
+  if(o.type!=='gap'&&o.type!=='rampgap')continue;
+  const gx=o.type==='rampgap'?o.x+o.w-38:o.x;
+  const gw=o.type==='rampgap'?38:o.w;
+  if(rider.x+10>gx&&rider.x-10<gx+gw&&rider.onGround&&rider.support===null){
+   gameOver();return;
   }
  }
 
- // ブロック・階段・トゲ・バーとの接触判定
+ // 横からぶつかったらアウト。ただし上に乗っている場合はセーフ
+ const rx=rider.x-10,ry=nextY-35,rw=20,rh=35;
  for(const o of obstacles){
-  const rx=rider.x-10,ry=rider.y-35,rw=20,rh=35;
   let hit=false;
   if(['block','small','big','double','triple','spikes'].includes(o.type)){
-   const y=groundY-o.h;
-   hit=rx+rw>o.x+3&&rx<o.x+o.w-3&&ry+rh>y+3&&ry<groundY;
+   const top=groundY-o.h;
+   const overlapX=rx+rw>o.x+3&&rx<o.x+o.w-3;
+   const overlapY=ry+rh>top+3&&ry<groundY;
+   const standingOnTop=rider.onGround&&rider.support===o;
+   if(overlapX&&overlapY&&!standingOnTop)hit=true;
   }
   if(o.type==='stairs'||o.type==='stairs2'){
-   const steps=o.type==='stairs'?4:5;
-   const sw=o.w/steps;
-   for(let i=0;i<steps;i++){
-    const sh=(i+1)*o.h/steps;
-    const sx=o.x+i*sw,sy=groundY-sh;
-    if(rx+rw>sx+2&&rx<sx+sw-2&&ry+rh>sy+2&&ry<groundY)hit=true;
+   const n=o.type==='stairs'?4:5,sw=o.w/n;
+   for(let i=0;i<n;i++){
+    const sh=(i+1)*o.h/n,sx=o.x+i*sw,top=groundY-sh;
+    const overlapX=rx+rw>sx+2&&rx<sx+sw-2;
+    const overlapY=ry+rh>top+3&&ry<groundY;
+    const standingOnStep=rider.onGround&&rider.support===o&&Math.abs(nextY-top)<2;
+    if(overlapX&&overlapY&&!standingOnStep)hit=true;
    }
   }
   if(o.type==='bar'||o.type==='tallbar'){
-   const y=groundY-(o.type==='bar'?82:125);
-   hit=rx+rw>o.x&&rx<o.x+o.w&&ry+rh>y&&ry<y+o.h;
+   const top=groundY-(o.type==='bar'?82:125);
+   if(rx+rw>o.x&&rx<o.x+o.w&&ry+rh>top&&ry<top+o.h)hit=true;
   }
   if(hit){gameOver();return}
  }
+
+ rider.y=nextY;
+ rider.rotation=rider.onGround?Math.sin(worldTime*12)*.035:rider.vy*.0007;
 
  for(const c of coins)c.x-=speed*dt;
  for(const c of coins){
@@ -240,20 +274,17 @@ function update(dt){
  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
  particles=particles.filter(p=>p.life>0);
  if(bannerTimer>0)bannerTimer-=dt;
- setStage();scoreEl.textContent=Math.floor(distance)+' m';
- updateMusic(dt);
+ setStage();scoreEl.textContent=Math.floor(distance)+' m';updateMusic(dt);
 }
 
 function drawBackground(){
- const s=getStage();
- const palettes=[['#65c9ef','#d9f7ff','#8bd66d'],['#ff986b','#ffd58b','#784b78'],['#080d35','#25206d','#11152c'],['#030718','#101b45','#05091b']];
+ const s=getStage(),palettes=[
+ ['#65c9ef','#d9f7ff','#8bd66d'],['#ff986b','#ffd58b','#784b78'],
+ ['#080d35','#25206d','#11152c'],['#030718','#101b45','#05091b']];
  const sky=ctx.createLinearGradient(0,0,0,H);
  sky.addColorStop(0,palettes[s][0]);sky.addColorStop(.72,palettes[s][1]);sky.addColorStop(1,palettes[s][2]);
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
- if(s===0)drawGreen();
- if(s===1)drawSunset();
- if(s===2)drawNeon();
- if(s===3)drawSpace();
+ if(s===0)drawGreen();if(s===1)drawSunset();if(s===2)drawNeon();if(s===3)drawSpace();
  ctx.fillStyle=s===0?'#398c43':s===1?'#5b3855':s===2?'#11172d':'#141b36';
  ctx.fillRect(0,groundY,W,H-groundY);
  ctx.fillStyle=s===0?'#8ce45b':s===1?'#ffb15f':s===2?'#27e8e2':'#7185ff';
@@ -263,9 +294,9 @@ function drawBackground(){
  for(let x=-off;x<W+55;x+=55){ctx.beginPath();ctx.moveTo(x,groundY+25);ctx.lineTo(x-22,groundY+25);ctx.stroke()}
 }
 function drawGreen(){
- ctx.fillStyle='#fff5a6';ctx.beginPath();ctx.arc(W*.78,H*.18,35,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#fff5a6';ctx.beginPath();ctx.arc(W*.78,H*.18,35,0,7);ctx.fill();
  for(let i=0;i<5;i++){
-  let x=((i*145-worldTime*20)%(W+180)+W+180)%(W+180)-60,y=H*(.14+(i%3)*.09);
+  const x=((i*145-worldTime*20)%(W+180)+W+180)%(W+180)-60,y=H*(.14+(i%3)*.09);
   ctx.fillStyle='#ffffffbb';ctx.beginPath();ctx.arc(x,y,18,0,7);ctx.arc(x+20,y-9,23,0,7);ctx.arc(x+43,y,17,0,7);ctx.fill();
  }
  ctx.fillStyle='#79c96a';ctx.beginPath();ctx.moveTo(0,groundY-40);
@@ -306,7 +337,6 @@ function drawSpace(){
  ctx.globalAlpha=.14;ctx.fillStyle='#a35bff';ctx.beginPath();ctx.ellipse(W*.5,H*.42,150,45,.3,0,7);ctx.fill();ctx.globalAlpha=1;
 }
 
-// 坂道・階段などの形状を描画
 function drawTerrain(o){
  const x=o.x,w=o.w,h=o.h;
  if(o.type==='ramp'||o.type==='rampgap'){
@@ -314,9 +344,7 @@ function drawTerrain(o){
   ctx.beginPath();ctx.moveTo(x,groundY);ctx.lineTo(x+w,groundY-h);ctx.lineTo(x+w,groundY);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.strokeStyle='#ffffff66';ctx.lineWidth=2;
   for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(x+i*w/5,groundY-i*h/5);ctx.lineTo(x+i*w/5,groundY);ctx.stroke()}
-  if(o.type==='rampgap'){
-   ctx.fillStyle='#10131c';ctx.fillRect(x+w-38,groundY,38,18);
-  }
+  if(o.type==='rampgap'){ctx.fillStyle='#10131c';ctx.fillRect(x+w-38,groundY,38,18)}
   return;
  }
  if(o.type==='downhill'){
@@ -327,10 +355,8 @@ function drawTerrain(o){
   const n=o.type==='stairs'?4:5,sw=w/n;
   for(let i=0;i<n;i++){
    const sh=(i+1)*h/n;
-   ctx.fillStyle=i%2?'#ff9b42':'#ffe45c';
-   ctx.fillRect(x+i*sw,groundY-sh,sw,sh);
-   ctx.strokeStyle='#fff5c5';ctx.lineWidth=2;
-   ctx.strokeRect(x+i*sw,groundY-sh,sw,sh);
+   ctx.fillStyle=i%2?'#ff9b42':'#ffe45c';ctx.fillRect(x+i*sw,groundY-sh,sw,sh);
+   ctx.strokeStyle='#fff5c5';ctx.lineWidth=2;ctx.strokeRect(x+i*sw,groundY-sh,sw,sh);
   }
   return;
  }
@@ -341,16 +367,13 @@ function drawTerrain(o){
  if(o.type==='bar'||o.type==='tallbar'){
   const y=groundY-(o.type==='bar'?82:125);
   ctx.fillStyle='#e95b8d';ctx.fillRect(x,y,w,o.h);
-  ctx.fillStyle='#ffe45c';ctx.fillRect(x-4,y-5,5,22);ctx.fillRect(x+w-1,y-5,5,22);
-  return;
+  ctx.fillStyle='#ffe45c';ctx.fillRect(x-4,y-5,5,22);ctx.fillRect(x+w-1,y-5,5,22);return;
  }
- const color=o.type==='spikes'?'#ff5268':'#ffe45c';
  if(o.type==='spikes'){
-  ctx.fillStyle=color;
-  const n=4,sw=w/n;
+  ctx.fillStyle='#ff5268';const n=4,sw=w/n;
   for(let i=0;i<n;i++){ctx.beginPath();ctx.moveTo(x+i*sw,groundY);ctx.lineTo(x+i*sw+sw/2,groundY-h);ctx.lineTo(x+(i+1)*sw,groundY);ctx.fill()}
  }else{
-  ctx.fillStyle=color;ctx.fillRect(x,groundY-h,w,h);
+  ctx.fillStyle='#ffe45c';ctx.fillRect(x,groundY-h,w,h);
   ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.strokeRect(x,groundY-h,w,h);
  }
 }
@@ -361,7 +384,7 @@ function drawBike(){
  ctx.beginPath();ctx.arc(-13,0,13,0,7);ctx.arc(16,0,13,0,7);ctx.stroke();
  ctx.fillStyle='#ffe45c';ctx.beginPath();ctx.arc(-13,0,2.5,0,7);ctx.arc(16,0,2.5,0,7);ctx.fill();
  ctx.strokeStyle='#171c27';ctx.lineWidth=3;ctx.lineCap='round';
- ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(-3,-15);ctx.lineTo(16,0);ctx.lineTo(-13,0);ctx.moveTo(-3,-15);ctx.lineTo(3,0);ctx.lineTo(-1,-18);ctx.moveTo(16,0);ctx.lineTo(19,-16);ctx.lineTo(25,-16);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(-3,-15);ctx.lineTo(16,0);ctx.lineTo(-13,0);ctx.moveTo(-3,-15);ctx.lineTo(3,0);ctx.moveTo(16,0);ctx.lineTo(19,-16);ctx.lineTo(25,-16);ctx.stroke();
  ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,-29,6,0,7);ctx.moveTo(0,-23);ctx.lineTo(2,-12);ctx.lineTo(-5,-2);ctx.moveTo(2,-12);ctx.lineTo(16,-16);ctx.moveTo(2,-12);ctx.lineTo(-7,-18);ctx.moveTo(2,-12);ctx.lineTo(10,-2);ctx.stroke();
  ctx.fillStyle='#ffe45c';ctx.beginPath();ctx.arc(0,-31,7,Math.PI,Math.PI*2);ctx.fill();
  ctx.restore();
@@ -371,13 +394,13 @@ function draw(){
  for(const c of coins){ctx.fillStyle='#ffe45c';ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.fill();ctx.strokeStyle='#fff8c5';ctx.stroke()}
  for(const o of obstacles)drawTerrain(o);
  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle='#ffe45c';ctx.beginPath();ctx.arc(p.x,p.y,3,0,7);ctx.fill()}
- ctx.globalAlpha=1;
- drawBike();
+ ctx.globalAlpha=1;drawBike();
  if(bannerTimer>0){
   ctx.fillStyle='#091321dd';ctx.fillRect(0,H*.34,W,75);
   ctx.textAlign='center';ctx.fillStyle='#ffe45c';ctx.font='bold 26px Arial';
   ctx.fillText('STAGE '+(stage+1)+' !!',W/2,H*.34+33);
-  ctx.fillStyle='white';ctx.font='bold 12px Arial';ctx.fillText(stageNames[stage].split(': ')[1],W/2,H*.34+55);
+  ctx.fillStyle='white';ctx.font='bold 12px Arial';
+  ctx.fillText(stageNames[stage].split(': ')[1],W/2,H*.34+55);
  }
 }
 function loop(t){
@@ -391,8 +414,7 @@ startBtn.addEventListener('click',()=>{
  ensureAudio();resetGame();
 });
 canvas.addEventListener('pointerdown',()=>{
- if(state==='run')jump();
- else if(state==='ready'){ensureAudio();resetGame()}
+ if(state==='run')jump();else if(state==='ready'){ensureAudio();resetGame()}
 });
 pauseBtn.addEventListener('click',()=>{
  if(state==='run'){
@@ -439,3 +461,4 @@ bestEl.textContent='BEST '+best+' m';
 </script>
 </body>
 </html>
+
